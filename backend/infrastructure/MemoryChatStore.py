@@ -1,5 +1,5 @@
 from typing import Dict, List
-from backend.domain.ChatModels import ChatMessage
+from domain.ChatModels import ChatMessage
 
 class MemoryChatStore:
     def __init__(self) -> None:

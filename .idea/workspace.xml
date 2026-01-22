@@ -1,27 +1,23 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="">
-      <change afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/PythonProject.iml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/inspectionProfiles/profiles_settings.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/modules.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/vcs.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/AppMain.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/ChatApplication.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/graph/ChatGraph.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/graph/GraphState.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/FinalizeNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/GeneratePayrollStubNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/GenerateRagStubNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/GenerateStubNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/PrepareNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/RouteNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/controller/ChatController.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/domain/ChatModels.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/infrastructure/MemoryChatStore.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/requirements.txt" afterDir="false" />
+    <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="아무튼 테스트 성공함 ㅋㅋ">
+      <change afterPath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/backend/application/nodes/SynthesizeAnswerNode.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/backend/infrastructure/rag/RagClient.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.gitignore" beforeDir="false" afterPath="$PROJECT_DIR$/.gitignore" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/AppMain.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/AppMain.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/ChatApplication.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/ChatApplication.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/graph/ChatGraph.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/graph/ChatGraph.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/graph/GraphState.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/graph/GraphState.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/FinalizeNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/FinalizeNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/GeneratePayrollStubNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/GeneratePayrollStubNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/PrepareNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/PrepareNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/RouteNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/RouteNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/controller/ChatController.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/controller/ChatController.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/infrastructure/MemoryChatStore.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/infrastructure/MemoryChatStore.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/requirements.txt" beforeDir="false" afterPath="$PROJECT_DIR$/requirements.txt" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -36,6 +32,11 @@
     </option>
   </component>
   <component name="Git.Settings">
+    <option name="RECENT_BRANCH_BY_REPOSITORY">
+      <map>
+        <entry key="$PROJECT_DIR$" value="main" />
+      </map>
+    </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
   <component name="ProjectColorInfo"><![CDATA[{
@@ -55,11 +56,18 @@
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "main"
+    "git-widget-placeholder": "Thin-Slice-4",
+    "last_opened_file_path": "D:/private-workspace/python/PythonProject/backend/data/meta"
   }
 }]]></component>
   <component name="RecentsManager">
+    <key name="CopyFile.RECENT_KEYS">
+      <recent name="D:\private-workspace\python\PythonProject\backend\data\meta" />
+      <recent name="D:\private-workspace\python\PythonProject\backend\data\docs" />
+    </key>
     <key name="MoveFile.RECENT_KEYS">
+      <recent name="D:\private-workspace\python\PythonProject\backend" />
+      <recent name="D:\private-workspace\python\PythonProject" />
       <recent name="D:\private-workspace\python\PythonProject\backend\application" />
     </key>
   </component>
@@ -78,6 +86,19 @@
       <option name="presentableId" value="Default" />
       <updated>1769057947297</updated>
     </task>
+    <task id="LOCAL-00001" summary="아무튼 테스트 성공함 ㅋㅋ">
+      <option name="closed" value="true" />
+      <created>1769060877282</created>
+      <option name="number" value="00001" />
+      <option name="presentableId" value="LOCAL-00001" />
+      <option name="project" value="LOCAL" />
+      <updated>1769060877282</updated>
+    </task>
+    <option name="localTasksCounter" value="2" />
     <servers />
+  </component>
+  <component name="VcsManagerConfiguration">
+    <MESSAGE value="아무튼 테스트 성공함 ㅋㅋ" />
+    <option name="LAST_COMMIT_MESSAGE" value="아무튼 테스트 성공함 ㅋㅋ" />
   </component>
 </project>

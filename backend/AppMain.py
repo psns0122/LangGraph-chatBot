@@ -1,6 +1,6 @@
 import logging
 from fastapi import FastAPI
-from backend.controller.ChatController import router
+from controller.ChatController import router
 
 def createApp() -> FastAPI:
     logging.basicConfig(level=logging.INFO)

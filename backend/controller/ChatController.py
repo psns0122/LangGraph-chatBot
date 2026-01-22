@@ -1,6 +1,6 @@
 from fastapi import APIRouter
-from backend.domain.ChatModels import ChatRequest, ChatResponse
-from backend.application.ChatApplication import ChatApplication
+from domain.ChatModels import ChatRequest, ChatResponse
+from application.ChatApplication import ChatApplication
 
 router = APIRouter()
 chatApp = ChatApplication()

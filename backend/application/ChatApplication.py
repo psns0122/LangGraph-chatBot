@@ -1,7 +1,7 @@
 from typing import Optional, Dict, List
 from uuid import uuid4
-from backend.infrastructure.MemoryChatStore import MemoryChatStore
-from backend.application.graph.ChatGraph import ChatGraph
+from infrastructure.MemoryChatStore import MemoryChatStore
+from application.graph.ChatGraph import ChatGraph
 
 class ChatApplication:
     def __init__(self, store: Optional[MemoryChatStore] = None, graph: Optional[ChatGraph] = None) -> None:

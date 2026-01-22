@@ -1,5 +1,5 @@
 from typing import Dict
-from backend.application.graph.GraphState import GraphState
+from application.graph.GraphState import GraphState
 
 class RouteNode:
     def run(self, state: GraphState) -> Dict:
