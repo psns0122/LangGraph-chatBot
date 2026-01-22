@@ -9,12 +9,18 @@ class GraphState(TypedDict, total=False):
 
     routeType: RouteType
 
+    # RAG
     ragContext: str
     sources: List[Dict]
 
+    # C-라우팅
+    candidateDocs: List[Dict]          # 후보 문서 카드(요약)
+    selectedDocs: List[str]            # fileName 리스트
+    selectionReasons: Dict[str, str]   # fileName -> reason
+    docQueries: Dict[str, List[str]]   # fileName -> [query1, query2...]
+
+    expandRound: int
+    maxExpandRounds: int
+
     answerDraft: str
     finalAnswer: str
-
-    errors: List[str]
-    meta: Dict[str, str]
-    traceId: Optional[str]

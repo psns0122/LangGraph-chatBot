@@ -36,8 +36,9 @@ class RagClient:
         chunkOverlap: int = 120,
         embeddingModel: str = "sentence-transformers/all-MiniLM-L6-v2",
     ) -> None:
-        self.docsDir = Path(docsDir or os.getenv("DOCS_DIR", "data/docs"))
-        self.persistDir = Path(persistDir or os.getenv("CHROMA_DIR", "data/storage/chroma"))
+        projectRoot = Path(__file__).resolve().parents[2]
+        self.docsDir = Path(docsDir) if docsDir else (projectRoot / "data" / "docs")
+        self.persistDir = Path(persistDir) if persistDir else (projectRoot / "data" / "storage" / "chroma")
         self.collectionName = collectionName
         self.chunkSize = chunkSize
         self.chunkOverlap = chunkOverlap
@@ -131,6 +132,65 @@ class RagClient:
                     "source": h.metadata.get("source"),
                     "page": h.metadata.get("page"),
                     "score": h.score,
+                }
+            )
+
+        return "\n\n".join(contextParts), sources
+
+    def retrieveWithDocFilter(
+            self,
+            question: str,
+            selectedFileNames: List[str],
+            queryList: List[str],
+            k: int = 5
+    ) -> Tuple[str, List[Dict]]:
+        assert self.vectorStore is not None
+
+        # 필터가 없으면 기존처럼
+        if not selectedFileNames:
+            return self.retrieve(question, k=k)
+
+        # Chroma filter가 버전마다 다를 수 있어서 "후처리 필터"로 안전하게 간다.
+        # 1) queryList로 넓게 뽑고
+        # 2) source 끝이 selectedFileName인 것만 남김
+        wideK = max(20, k * 6)
+        mergedResults = []
+        for q in queryList[:6]:
+            mergedResults.extend(self.vectorStore.similarity_search_with_score(q, k=wideK))
+
+        # dedupe + filter
+        keep = []
+        seen = set()
+        for doc, score in mergedResults:
+            meta = doc.metadata or {}
+            src = str(meta.get("source") or "")
+            fileName = Path(src).name if src else ""
+            if fileName not in selectedFileNames:
+                continue
+            key = (fileName, meta.get("page"), doc.page_content[:80])
+            if key in seen:
+                continue
+            seen.add(key)
+            keep.append((doc, score))
+
+        if not keep:
+            return "", []
+
+        keep = keep[:k]
+
+        contextParts: List[str] = []
+        sources: List[Dict] = []
+        for i, (doc, score) in enumerate(keep, start=1):
+            contextParts.append(f"[{i}] {doc.page_content}")
+            meta = doc.metadata or {}
+            src = str(meta.get("source") or "")
+            sources.append(
+                {
+                    "rank": i,
+                    "source": src,
+                    "page": meta.get("page"),
+                    "fileName": Path(src).name if src else None,
+                    "score": float(score) if score is not None else None,
                 }
             )
 
