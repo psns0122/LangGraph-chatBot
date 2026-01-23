@@ -14,12 +14,22 @@ if "messages" not in st.session_state:
 
 # 상단 상태 체크
 with st.sidebar:
-    st.header("Backend")
-    try:
-        h = requests.get(f"{BACKEND}/api/health", timeout=5).json()
-        st.success(f"health: {h}")
-    except Exception as e:
-        st.error(f"health check failed: {e}")
+    st.header("참고자료 목록")
+
+    def loadSources():
+        s = requests.get(f"{BACKEND}/api/sources", timeout=30).json()
+        return s.get("files", [])
+
+    if st.button("새로고침(인덱스 재생성)"):
+        r = requests.post(f"{BACKEND}/api/ingest/rebuild", timeout=600).json()
+        st.success(r.get("message", "OK"))
+
+    files = loadSources()
+    if files:
+        for f in files:
+            st.write("•", f["name"])
+    else:
+        st.write("(파일 없음)")
 
 # 대화 렌더
 for m in st.session_state.messages:

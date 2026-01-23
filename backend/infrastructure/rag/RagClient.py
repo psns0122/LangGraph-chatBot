@@ -1,6 +1,8 @@
 from __future__ import annotations
 
-import os
+import shutil
+import time
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Dict, Optional, Tuple
@@ -11,6 +13,7 @@ from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 
+logger = logging.getLogger("RagClient")
 
 @dataclass
 class RagHit:
@@ -52,9 +55,10 @@ class RagClient:
         self.persistDir.mkdir(parents=True, exist_ok=True)
 
         # 기존 인덱스 로드(없어도 OK)
+        self.internalEnsureLayout()
         self.vectorStore = Chroma(
             collection_name=self.collectionName,
-            persist_directory=str(self.persistDir),
+            persist_directory=str(self.internalGetActiveDir()),
             embedding_function=self.embeddings,
         )
 
@@ -195,3 +199,128 @@ class RagClient:
             )
 
         return "\n\n".join(contextParts), sources
+
+    # ===== Versioned persist dir helpers =====
+    def internalVersionsDir(self) -> Path:
+        return self.persistDir / "versions"
+
+    def internalOldDir(self) -> Path:
+        return self.persistDir / "_old"
+
+    def internalPointerPath(self) -> Path:
+        return self.persistDir / "CURRENT"
+
+    def internalEnsureLayout(self) -> None:
+        self.internalVersionsDir().mkdir(parents=True, exist_ok=True)
+        self.internalOldDir().mkdir(parents=True, exist_ok=True)
+
+    def internalReadCurrentKey(self) -> Optional[str]:
+        p = self.internalPointerPath()
+        if not p.exists():
+            return None
+        key = p.read_text(encoding="utf-8").strip()
+        return key or None
+
+    def internalWriteCurrentKey(self, key: str) -> None:
+        self.internalPointerPath().write_text(key, encoding="utf-8")
+
+    def internalGetActiveDir(self) -> Path:
+        self.internalEnsureLayout()
+        key = self.internalReadCurrentKey()
+        if key:
+            d = self.internalVersionsDir() / key
+            if d.exists():
+                return d
+
+        key = f"v_{int(time.time())}"
+        d = self.internalVersionsDir() / key
+        d.mkdir(parents=True, exist_ok=True)
+        self.internalWriteCurrentKey(key)
+        return d
+
+    def internalBestEffortMoveToOld(self, key: str) -> None:
+        src = self.internalVersionsDir() / key
+        if not src.exists():
+            return
+
+        dst = self.internalOldDir() / key
+        if dst.exists():
+            return
+
+        # Windows 파일 잠금(WinError 32) 방어: 여러 번 재시도
+        lastErr: Optional[Exception] = None
+        for i in range(6):  # 총 6번 시도
+            try:
+                shutil.move(str(src), str(dst))
+                logger.info(f"[RagClient] moved old -> {dst}")
+                return
+            except Exception as e:
+                lastErr = e
+                time.sleep(0.2 * (i + 1))
+
+        # 끝까지 실패하면 경고만 남기고 포기
+        logger.warning(f"[RagClient] move old failed (locked, keep as-is): {src}\n\terr={lastErr}")
+
+    def rebuildIndexSwap(self) -> None:
+        self.internalEnsureLayout()
+
+        oldKey = self.internalReadCurrentKey()
+        newKey = f"v_{int(time.time())}"
+        newDir = self.internalVersionsDir() / newKey
+        newDir.mkdir(parents=True, exist_ok=True)
+
+        newStore = Chroma(
+            collection_name=self.collectionName,
+            persist_directory=str(newDir),
+            embedding_function=self.embeddings,
+        )
+
+        self.vectorStore = newStore
+        self.internalBuildIndexIfPossible()
+
+        self.internalWriteCurrentKey(newKey)
+
+        logger.info(f"[RagClient] rebuildIndexSwap done current={newKey}")
+
+    def cleanupOld(self, keepLatest: int = 2, maxAgeDays: int = 2) -> None:
+        now = time.time()
+        cutoff = now - (maxAgeDays * 86400)
+
+        # _old 오래된 것 삭제
+        oldDir = self.internalOldDir()
+        if oldDir.exists():
+            for d in oldDir.iterdir():
+                if not d.is_dir():
+                    continue
+                try:
+                    if d.stat().st_mtime < cutoff:
+                        shutil.rmtree(d, ignore_errors=True)
+                except Exception:
+                    pass
+
+        # versions 최신 keepLatest만 유지 (current 포함)
+        currentKey = self.internalReadCurrentKey()
+        vDir = self.internalVersionsDir()
+        if not vDir.exists():
+            return
+
+        allDirs = [p for p in vDir.iterdir() if p.is_dir()]
+        allDirs.sort(key=lambda p: p.stat().st_mtime, reverse=True)
+
+        keepKeys = set()
+        if currentKey:
+            keepKeys.add(currentKey)
+        for p in allDirs:
+            if len(keepKeys) >= keepLatest:
+                break
+            keepKeys.add(p.name)
+
+        for p in allDirs:
+            if p.name in keepKeys:
+                continue
+            try:
+                if p.stat().st_mtime > cutoff:
+                    continue
+            except Exception:
+                continue
+            self.internalBestEffortMoveToOld(p.name)
