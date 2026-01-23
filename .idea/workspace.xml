@@ -2,17 +2,18 @@
 <project version="4">
   <component name="ChangeListManager">
     <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="일단 세이브">
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/CandidateSelectNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/LLMDocSelectNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/application/nodes/VerifyRagNode.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/infrastructure/catalog/DocCardStore.py" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/backend/infrastructure/catalog/DocCatalog.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/frontend/StreamlitApp.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/AppMain.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/AppMain.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/application/graph/ChatGraph.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/graph/ChatGraph.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/application/graph/GraphState.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/graph/GraphState.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/infrastructure/rag/RagClient.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/infrastructure/rag/RagClient.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/CandidateSelectNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/CandidateSelectNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/GenerateRagStubNode.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/GenerateStubNode.py" beforeDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/LLMDocSelectNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/LLMDocSelectNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/PrepareNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/PrepareNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/RouteNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/RouteNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/SynthesizeAnswerNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/SynthesizeAnswerNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/VerifyRagNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/VerifyRagNode.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -34,28 +35,28 @@
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
   </component>
-  <component name="ProjectColorInfo"><![CDATA[{
-  "associatedIndex": 1
-}]]></component>
+  <component name="ProjectColorInfo">{
+  &quot;associatedIndex&quot;: 1
+}</component>
   <component name="ProjectId" id="38bAYtqz8BHVQAqlcuGqSdm5PX9" />
   <component name="ProjectViewState">
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent"><![CDATA[{
-  "keyToString": {
-    "ASKED_SHARE_PROJECT_CONFIGURATION_FILES": "true",
-    "ModuleVcsDetector.initialDetectionPerformed": "true",
-    "Python.AppMain.executor": "Run",
-    "Python.CandidateSelectNode.executor": "Run",
-    "Python.ChatController.executor": "Run",
-    "RunOnceActivity.ShowReadmeOnStart": "true",
-    "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
-    "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "Thin-Slice-4",
-    "last_opened_file_path": "D:/private-workspace/python/PythonProject/backend/data/meta"
+  <component name="PropertiesComponent">{
+  &quot;keyToString&quot;: {
+    &quot;ASKED_SHARE_PROJECT_CONFIGURATION_FILES&quot;: &quot;true&quot;,
+    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
+    &quot;Python.AppMain.executor&quot;: &quot;Run&quot;,
+    &quot;Python.CandidateSelectNode.executor&quot;: &quot;Run&quot;,
+    &quot;Python.ChatController.executor&quot;: &quot;Run&quot;,
+    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252&quot;: &quot;true&quot;,
+    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
+    &quot;git-widget-placeholder&quot;: &quot;Thin-Slice-4&quot;,
+    &quot;last_opened_file_path&quot;: &quot;D:/private-workspace/python/PythonProject/backend/data/meta&quot;
   }
-}]]></component>
+}</component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="D:\private-workspace\python\PythonProject\backend\data\meta" />
@@ -66,6 +67,36 @@
       <recent name="D:\private-workspace\python\PythonProject" />
       <recent name="D:\private-workspace\python\PythonProject\backend\application" />
     </key>
+  </component>
+  <component name="RunManager">
+    <configuration name="AppMain" type="PythonConfigurationType" factoryName="Python" temporary="true" nameIsGenerated="true">
+      <module name="PythonProject" />
+      <option name="ENV_FILES" value="" />
+      <option name="INTERPRETER_OPTIONS" value="" />
+      <option name="PARENT_ENVS" value="true" />
+      <envs>
+        <env name="PYTHONUNBUFFERED" value="1" />
+      </envs>
+      <option name="SDK_HOME" value="" />
+      <option name="WORKING_DIRECTORY" value="$PROJECT_DIR$/backend" />
+      <option name="IS_MODULE_SDK" value="true" />
+      <option name="ADD_CONTENT_ROOTS" value="true" />
+      <option name="ADD_SOURCE_ROOTS" value="true" />
+      <option name="RUN_TOOL" value="" />
+      <option name="SCRIPT_NAME" value="$PROJECT_DIR$/backend/AppMain.py" />
+      <option name="PARAMETERS" value="" />
+      <option name="SHOW_COMMAND_LINE" value="false" />
+      <option name="EMULATE_TERMINAL" value="false" />
+      <option name="MODULE_MODE" value="false" />
+      <option name="REDIRECT_INPUT" value="false" />
+      <option name="INPUT_FILE" value="" />
+      <method v="2" />
+    </configuration>
+    <recent_temporary>
+      <list>
+        <item itemvalue="Python.AppMain" />
+      </list>
+    </recent_temporary>
   </component>
   <component name="SharedIndexes">
     <attachedChunks>

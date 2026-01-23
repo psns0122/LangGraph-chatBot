@@ -1,5 +1,5 @@
 from typing import Dict
-from application.graph import (GraphState)
+from application.graph.GraphState import GraphState
 
 class PrepareNode:
     def run(self, state: GraphState) -> Dict:

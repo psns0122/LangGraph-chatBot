@@ -18,10 +18,6 @@ class CandidateSelectNode:
 
         candidates = cardStore.searchCandidates(q, topN=topN)
 
-        print("[CandidateSelectNode] cwd =", os.getcwd())
-        print("[CandidateSelectNode] returning candidateDocs =", len(candidates))
-
-
         return {
             "candidateDocs": candidates,
             "maxExpandRounds": state.get("maxExpandRounds", 2),

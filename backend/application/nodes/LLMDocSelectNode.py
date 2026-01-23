@@ -34,10 +34,6 @@ class LLMDocSelectNode:
         q = state.get("userQuestion", "")
         candidates = state.get("candidateDocs") or []
 
-        print("[LLMDocSelectNode] candidateDocs sample =", (candidates[0] if candidates else None))
-        print("[LLMDocSelectNode] candidateDocs keys =", (list(candidates[0].keys()) if candidates else None))
-
-
         # 후보가 없으면 선택 불가
         if not candidates:
             return {"selectedDocs": [], "selectionReasons": {}, "docQueries": {}}
