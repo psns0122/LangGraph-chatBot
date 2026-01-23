@@ -1,10 +1,15 @@
-from typing import Dict, List
+from typing import Dict, List, Optional
+
 from application.graph.GraphState import GraphState
 from infrastructure.rag.RagClient import RagClient
+from infrastructure.AppContainer import appContainer
 
-ragClient = RagClient()
 
 class RetrievePolicyNode:
+    def __init__(self, ragClient: Optional[RagClient] = None) -> None:
+        # DI 우선, 없으면 AppContainer 싱글 인스턴스 사용
+        self.ragClient = ragClient or appContainer.getRagClient()
+
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
         selectedDocs: List[str] = state.get("selectedDocs") or []
@@ -20,11 +25,11 @@ class RetrievePolicyNode:
         if not mergedQueries:
             mergedQueries = [q]
 
-        context, sources = ragClient.retrieveWithDocFilter(
+        context, sources = self.ragClient.retrieveWithDocFilter(
             question=q,
             selectedFileNames=selectedDocs,
             queryList=mergedQueries,
-            k=10
+            k=10,
         )
 
         return {

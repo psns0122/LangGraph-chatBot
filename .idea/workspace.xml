@@ -1,10 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="db 새로고침 기능 추가 + 정확도 완전 상승 기분 너무 좋긔">
+    <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="옆에서 너무 무섭게 회의 하시기 좀 무섭긔 ㅠ">
+      <change afterPath="$PROJECT_DIR$/backend/infrastructure/AppContainer.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/AppMain.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/AppMain.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/CandidateSelectNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/CandidateSelectNode.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/infrastructure/rag/RagClient.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/infrastructure/rag/RagClient.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/controller/ChatController.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/controller/ChatController.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/frontend/StreamlitApp.py" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/StreamlitApp.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
@@ -46,14 +49,14 @@
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
     "git-widget-placeholder": "Thin-Slice-4",
-    "last_opened_file_path": "D:/private-workspace/python/PythonProject/backend/data/meta/routes"
+    "last_opened_file_path": "D:/private-workspace/python/PythonProject/backend/data/docs"
   }
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
-      <recent name="D:\private-workspace\python\PythonProject\backend\data\meta\routes" />
-      <recent name="D:\private-workspace\python\PythonProject\backend\data\meta" />
       <recent name="D:\private-workspace\python\PythonProject\backend\data\docs" />
+      <recent name="D:\private-workspace\python\PythonProject\backend\data\meta" />
+      <recent name="D:\private-workspace\python\PythonProject\backend\data\meta\routes" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="D:\private-workspace\python\PythonProject\backend" />
@@ -146,7 +149,15 @@
       <option name="project" value="LOCAL" />
       <updated>1769147344620</updated>
     </task>
-    <option name="localTasksCounter" value="6" />
+    <task id="LOCAL-00006" summary="옆에서 너무 무섭게 회의 하시기 좀 무섭긔 ㅠ">
+      <option name="closed" value="true" />
+      <created>1769148462362</created>
+      <option name="number" value="00006" />
+      <option name="presentableId" value="LOCAL-00006" />
+      <option name="project" value="LOCAL" />
+      <updated>1769148462362</updated>
+    </task>
+    <option name="localTasksCounter" value="7" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -155,6 +166,7 @@
     <MESSAGE value="백업 백업 백업" />
     <MESSAGE value="세이브" />
     <MESSAGE value="db 새로고침 기능 추가 + 정확도 완전 상승 기분 너무 좋긔" />
-    <option name="LAST_COMMIT_MESSAGE" value="db 새로고침 기능 추가 + 정확도 완전 상승 기분 너무 좋긔" />
+    <MESSAGE value="옆에서 너무 무섭게 회의 하시기 좀 무섭긔 ㅠ" />
+    <option name="LAST_COMMIT_MESSAGE" value="옆에서 너무 무섭게 회의 하시기 좀 무섭긔 ㅠ" />
   </component>
 </project>

@@ -1,6 +1,7 @@
 import streamlit as st
 import requests
 import uuid
+import time
 
 BACKEND = "http://localhost:8080"
 
@@ -37,29 +38,6 @@ for m in st.session_state.messages:
         st.markdown(m["content"])
 
 prompt = st.chat_input("질문을 입력하세요")
-# if prompt:
-#     st.session_state.messages.append({"role": "user", "content": prompt})
-#     with st.chat_message("user"):
-#         st.markdown(prompt)
-#
-#     payload = {
-#         "sessionId": st.session_state.sessionId,
-#         "message": prompt,
-#     }
-#
-#     try:
-#         res = requests.post(f"{BACKEND}/api/chat", json=payload, timeout=120).json()
-#         st.session_state.sessionId = res.get("sessionId", st.session_state.sessionId)
-#
-#         answer = res.get("answer", "")
-#         st.session_state.messages.append({"role": "assistant", "content": answer})
-#
-#         with st.chat_message("assistant"):
-#             st.markdown(answer)
-#             st.caption(f"historySize = {res.get('historySize')}")
-#     except Exception as e:
-#         with st.chat_message("assistant"):
-#             st.error(e)
 if prompt:
     st.session_state.messages.append({"role": "user", "content": prompt})
     with st.chat_message("user"):
@@ -73,14 +51,20 @@ if prompt:
     # assistant 자리 미리 만들기
     with st.chat_message("assistant"):
         thinkingBox = st.empty()
+        timeBox = st.empty()  # 소요시간 표시 영역(답변 아래)
+        start = time.perf_counter()  # 측정 시작
 
         try:
             with st.spinner("생각 중…"):
                 res = requests.post(f"{BACKEND}/api/chat", json=payload, timeout=120).json()
 
+            elapsed = time.perf_counter() - start  # 측정 종료
+
             answer = res.get("answer", "")
             thinkingBox.markdown(answer)
+            timeBox.caption(f"소요시간: {elapsed:.2f}s")  # 소요시간 표시
             st.session_state.messages.append({"role": "assistant", "content": answer})
 
         except Exception as e:
             thinkingBox.error(e)
+            timeBox.caption(f"소요시간: {elapsed:.2f}s")  # 소요시간 표시

@@ -1,11 +1,11 @@
 from pathlib import Path
+
 from fastapi import APIRouter
+
 from domain.ChatModels import ChatRequest, ChatResponse
 from application.ChatApplication import ChatApplication
-
 from infrastructure.catalog.DocCatalog import DocCatalog
-from application.nodes.CandidateSelectNode import cardStore
-from application.nodes.RetrievePolicyNode import ragClient
+from infrastructure.AppContainer import appContainer
 
 router = APIRouter()
 chatApp = ChatApplication()
@@ -44,15 +44,21 @@ def sources() -> dict:
 
     return {"files": files}
 
-# 강제 새로고침: DB 있든 없든 삭제 후 재생성
+# 강제 새로고침
 @router.post("/ingest/rebuild")
 def rebuild() -> dict:
+    cardStore = appContainer.getCardStore()
+    ragClient = appContainer.getRagClient()
+
     cardStore.rebuildIndexSwap()
     ragClient.rebuildIndexSwap()
     return {"ok": True, "message": "rebuild completed"}
 
 @router.post("/ingest/cleanup")
 def cleanup() -> dict:
+    cardStore = appContainer.getCardStore()
+    ragClient = appContainer.getRagClient()
+
     cardStore.cleanupOld(keepLatest=2, maxAgeDays=2)
     ragClient.cleanupOld(keepLatest=2, maxAgeDays=2)
     return {"ok": True, "message": "cleanup completed"}
