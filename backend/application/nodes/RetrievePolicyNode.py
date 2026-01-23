@@ -24,7 +24,7 @@ class RetrievePolicyNode:
             question=q,
             selectedFileNames=selectedDocs,
             queryList=mergedQueries,
-            k=5
+            k=10
         )
 
         return {

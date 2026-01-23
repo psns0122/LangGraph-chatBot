@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="세이브">
+    <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="db 새로고침 기능 추가 + 정확도 완전 상승 기분 너무 좋긔">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/application/nodes/LLMDocSelectNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/LLMDocSelectNode.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/application/nodes/SynthesizeAnswerNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/SynthesizeAnswerNode.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/controller/ChatController.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/controller/ChatController.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/infrastructure/catalog/DocCardStore.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/infrastructure/catalog/DocCardStore.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/backend/infrastructure/rag/RagClient.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/infrastructure/rag/RagClient.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/frontend/StreamlitApp.py" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/StreamlitApp.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -140,7 +138,15 @@
       <option name="project" value="LOCAL" />
       <updated>1769144943295</updated>
     </task>
-    <option name="localTasksCounter" value="5" />
+    <task id="LOCAL-00005" summary="db 새로고침 기능 추가 + 정확도 완전 상승 기분 너무 좋긔">
+      <option name="closed" value="true" />
+      <created>1769147344620</created>
+      <option name="number" value="00005" />
+      <option name="presentableId" value="LOCAL-00005" />
+      <option name="project" value="LOCAL" />
+      <updated>1769147344620</updated>
+    </task>
+    <option name="localTasksCounter" value="6" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -148,6 +154,7 @@
     <MESSAGE value="일단 세이브" />
     <MESSAGE value="백업 백업 백업" />
     <MESSAGE value="세이브" />
-    <option name="LAST_COMMIT_MESSAGE" value="세이브" />
+    <MESSAGE value="db 새로고침 기능 추가 + 정확도 완전 상승 기분 너무 좋긔" />
+    <option name="LAST_COMMIT_MESSAGE" value="db 새로고침 기능 추가 + 정확도 완전 상승 기분 너무 좋긔" />
   </component>
 </project>

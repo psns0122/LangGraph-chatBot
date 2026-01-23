@@ -158,9 +158,9 @@ class RagClient:
         # Chroma filter가 버전마다 다를 수 있어서 "후처리 필터"로 안전하게 간다.
         # 1) queryList로 넓게 뽑고
         # 2) source 끝이 selectedFileName인 것만 남김
-        wideK = max(20, k * 6)
+        wideK = max(60, k * 10)
         mergedResults = []
-        for q in queryList[:6]:
+        for q in queryList[:10]:
             mergedResults.extend(self.vectorStore.similarity_search_with_score(q, k=wideK))
 
         # dedupe + filter
