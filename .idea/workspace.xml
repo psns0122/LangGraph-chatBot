@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <project version="4">
   <component name="ChangeListManager">
-    <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="옆에서 너무 무섭게 회의 하시기 좀 무섭긔 ㅠ">
-      <change afterPath="$PROJECT_DIR$/backend/infrastructure/AppContainer.py" afterDir="false" />
+    <list default="true" id="1d560ec0-3f90-4061-9251-a1aefad2139a" name="변경" comment="확정본 너무 행복해용">
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/AppMain.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/AppMain.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/application/nodes/CandidateSelectNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/CandidateSelectNode.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/RetrievePolicyNode.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/backend/controller/ChatController.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/controller/ChatController.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/frontend/StreamlitApp.py" beforeDir="false" afterPath="$PROJECT_DIR$/frontend/StreamlitApp.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/graph/ChatGraph.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/graph/ChatGraph.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/graph/GraphState.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/graph/GraphState.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/GeneratePayrollStubNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/GeneratePayrollStubNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/RouteNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/RouteNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/application/nodes/SynthesizeAnswerNode.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/application/nodes/SynthesizeAnswerNode.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/backend/infrastructure/catalog/DocCardStore.py" beforeDir="false" afterPath="$PROJECT_DIR$/backend/infrastructure/catalog/DocCardStore.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/requirements.txt" beforeDir="false" afterPath="$PROJECT_DIR$/requirements.txt" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -25,7 +26,7 @@
   <component name="Git.Settings">
     <option name="RECENT_BRANCH_BY_REPOSITORY">
       <map>
-        <entry key="$PROJECT_DIR$" value="main" />
+        <entry key="$PROJECT_DIR$" value="Thin-Slice-4" />
       </map>
     </option>
     <option name="RECENT_GIT_ROOT_PATH" value="$PROJECT_DIR$" />
@@ -45,18 +46,19 @@
     "Python.AppMain.executor": "Run",
     "Python.CandidateSelectNode.executor": "Run",
     "Python.ChatController.executor": "Run",
+    "Python.print_graph.executor": "Run",
     "RunOnceActivity.ShowReadmeOnStart": "true",
     "RunOnceActivity.TerminalTabsStorage.copyFrom.TerminalArrangementManager.252": "true",
     "RunOnceActivity.git.unshallow": "true",
-    "git-widget-placeholder": "Thin-Slice-4",
-    "last_opened_file_path": "D:/private-workspace/python/PythonProject/backend/data/docs"
+    "git-widget-placeholder": "route-type",
+    "last_opened_file_path": "D:/private-workspace/python/PythonProject/backend/data/meta/routes"
   }
 }]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
+      <recent name="D:\private-workspace\python\PythonProject\backend\data\meta\routes" />
       <recent name="D:\private-workspace\python\PythonProject\backend\data\docs" />
       <recent name="D:\private-workspace\python\PythonProject\backend\data\meta" />
-      <recent name="D:\private-workspace\python\PythonProject\backend\data\meta\routes" />
     </key>
     <key name="MoveFile.RECENT_KEYS">
       <recent name="D:\private-workspace\python\PythonProject\backend" />
@@ -157,7 +159,15 @@
       <option name="project" value="LOCAL" />
       <updated>1769148462362</updated>
     </task>
-    <option name="localTasksCounter" value="7" />
+    <task id="LOCAL-00007" summary="확정본 너무 행복해용">
+      <option name="closed" value="true" />
+      <created>1769150412530</created>
+      <option name="number" value="00007" />
+      <option name="presentableId" value="LOCAL-00007" />
+      <option name="project" value="LOCAL" />
+      <updated>1769150412530</updated>
+    </task>
+    <option name="localTasksCounter" value="8" />
     <servers />
   </component>
   <component name="VcsManagerConfiguration">
@@ -167,6 +177,7 @@
     <MESSAGE value="세이브" />
     <MESSAGE value="db 새로고침 기능 추가 + 정확도 완전 상승 기분 너무 좋긔" />
     <MESSAGE value="옆에서 너무 무섭게 회의 하시기 좀 무섭긔 ㅠ" />
-    <option name="LAST_COMMIT_MESSAGE" value="옆에서 너무 무섭게 회의 하시기 좀 무섭긔 ㅠ" />
+    <MESSAGE value="확정본 너무 행복해용" />
+    <option name="LAST_COMMIT_MESSAGE" value="확정본 너무 행복해용" />
   </component>
 </project>

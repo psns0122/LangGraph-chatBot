@@ -110,9 +110,12 @@ class ChatGraph:
 
         # route 결과에 따라 분기
         def pickBranch(state: GraphState) -> str:
-            # RouteNode가 state["routeType"]에 저장한 값 사용
             routeType = state.get("routeType", "RAG_ONLY")
-            return "payrollStub" if routeType == "PAYROLL_TRIP" else "candidateSelect"
+            # PAYROLL_ONLY는 문서근거가 없어도 계산 가능 → 바로 계산 노드
+            if routeType == "PAYROLL_ONLY":
+                return "payrollStub"
+            # PAYROLL_TRIP은 규정 근거가 필요할 수 있음 → RAG 파이프라인 먼저
+            return "candidateSelect"
 
         builder.add_conditional_edges("route", pickBranch)
 
@@ -121,10 +124,17 @@ class ChatGraph:
         builder.add_edge("llmSelect", "retrievePolicy")
         builder.add_edge("retrievePolicy", "verifyRag")
 
-        # verify 결과에 따라 루프(확장검색) 또는 합성
+        # verify 결과에 따라 루프 또는 다음 단계
         def afterVerify(state: GraphState) -> str:
-            # VerifyRagNode가 shouldExpand를 True/False로 세팅
-            return "candidateSelect" if state.get("shouldExpand") else "synthesize"
+            if state.get("shouldExpand"):
+                return "candidateSelect"
+
+            routeType = state.get("routeType", "RAG_ONLY")
+            # PAYROLL_TRIP은 근거(context) 기반으로 "계산 답변"을 만들어야 함
+            if routeType == "PAYROLL_TRIP":
+                return "payrollStub"
+
+            return "synthesize"
 
         builder.add_conditional_edges("verifyRag", afterVerify)
 

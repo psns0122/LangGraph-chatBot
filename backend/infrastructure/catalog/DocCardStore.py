@@ -45,6 +45,10 @@ class DocCardStore:
 
         docs: List[Document] = []
         for c in cards:
+            # 라우팅 카드(routeType이 있는 카드)는 후보 문서 벡터스토어에 넣지 않음
+            if isinstance(getattr(c, "routingHints", None), dict) and str(c.routingHints.get("routeType", "")).strip():
+                continue
+
             docs.append(
                 Document(
                     page_content=c.toEmbeddingText(),
