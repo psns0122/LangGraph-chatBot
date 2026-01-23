@@ -3,6 +3,7 @@ from __future__ import annotations
 import shutil
 import time
 import logging
+import gc
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Dict, Optional, Tuple
@@ -265,22 +266,32 @@ class RagClient:
         self.internalEnsureLayout()
 
         oldKey = self.internalReadCurrentKey()
+
+        # 1) 기존 스토어 먼저 닫아서 파일락 최소화
+        self.internalCloseStore()
+
         newKey = f"v_{int(time.time())}"
         newDir = self.internalVersionsDir() / newKey
         newDir.mkdir(parents=True, exist_ok=True)
 
+        # 2) 새 버전으로 새 store 생성
         newStore = Chroma(
             collection_name=self.collectionName,
             persist_directory=str(newDir),
             embedding_function=self.embeddings,
         )
-
         self.vectorStore = newStore
+
+        # 3) 새 버전에 인덱스 빌드
         self.internalBuildIndexIfPossible()
 
+        # 4) 포인터 교체
         self.internalWriteCurrentKey(newKey)
-
         logger.info(f"[RagClient] rebuildIndexSwap done current={newKey}")
+
+        # 5) oldKey를 _old로 이동(가능하면)
+        if oldKey and oldKey != newKey:
+            self.internalBestEffortMoveToOld(oldKey)
 
     def cleanupOld(self, keepLatest: int = 2, maxAgeDays: int = 2) -> None:
         now = time.time()
@@ -324,3 +335,24 @@ class RagClient:
             except Exception:
                 continue
             self.internalBestEffortMoveToOld(p.name)
+
+    def internalCloseStore(self) -> None:
+        """
+        Windows에서 chroma.sqlite3 / data_level0.bin 잠금 완화:
+        - Chroma 내부 client system stop 시도
+        - 참조 제거 + GC
+        """
+        try:
+            vs = getattr(self, "vectorStore", None)
+            if vs is not None:
+                client = getattr(vs, "_client", None)
+                system = getattr(client, "_system", None)
+                if system is not None:
+                    try:
+                        system.stop()
+                    except Exception:
+                        pass
+        finally:
+            self.vectorStore = None
+            gc.collect()
+            time.sleep(0.2)

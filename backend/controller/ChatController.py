@@ -1,3 +1,4 @@
+from pathlib import Path
 from fastapi import APIRouter
 from domain.ChatModels import ChatRequest, ChatResponse
 from application.ChatApplication import ChatApplication
@@ -24,7 +25,23 @@ def chat(req: ChatRequest) -> ChatResponse:
 @router.get("/sources")
 def sources() -> dict:
     cards = DocCatalog().loadAll()
-    files = [{"name": c.fileName, "docId": c.docId, "title": c.title} for c in cards]
+
+    files = []
+    for c in cards:
+        fn = (c.fileName or "").strip()
+        if not fn:
+            continue
+
+        # 확장자 없는 건 제외
+        if Path(fn).suffix == "":
+            continue
+
+        files.append({
+            "name": fn,          # UI 표시용
+            "docId": c.docId,    # 추후 필터/선택용
+            "title": c.title,    # 설명/툴팁용
+        })
+
     return {"files": files}
 
 # 강제 새로고침: DB 있든 없든 삭제 후 재생성

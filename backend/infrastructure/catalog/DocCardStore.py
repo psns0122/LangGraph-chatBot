@@ -1,139 +1,3 @@
-# from __future__ import annotations
-#
-# import gc
-# import logging
-# import time
-# import shutil
-# from pathlib import Path
-# from typing import List, Dict, Any, Optional
-#
-# from langchain_core.documents import Document
-# from langchain_huggingface import HuggingFaceEmbeddings
-# from langchain_chroma import Chroma
-#
-# from infrastructure.catalog.DocCatalog import DocCatalog
-#
-# logger = logging.getLogger("DocCardStore")
-#
-# class DocCardStore:
-#     def __init__(
-#         self,
-#         collectionName: str = "briquebot_doc_cards",
-#         persistDir: Optional[str] = None,
-#         embeddingModel: str = "sentence-transformers/all-MiniLM-L6-v2",
-#     ) -> None:
-#         projectRoot = Path(__file__).resolve().parents[2]
-#         self.persistDir = Path(persistDir) if persistDir else (projectRoot / "data" / "storage" / "chroma_cards")
-#         self.persistDir.mkdir(parents=True, exist_ok=True)
-#
-#         self.embeddings = HuggingFaceEmbeddings(model_name=embeddingModel)
-#         self.store = Chroma(
-#             collection_name=collectionName,
-#             persist_directory=str(self.persistDir),
-#             embedding_function=self.embeddings,
-#         )
-#
-#     def ensureBuilt(self) -> None:
-#         try:
-#             count = self.store._collection.count()  # type: ignore
-#         except Exception:
-#             count = 0
-#         if count > 0:
-#             return
-#
-#         catalog = DocCatalog()
-#         cards = catalog.loadAll()
-#         if not cards:
-#             return
-#
-#         docs: List[Document] = []
-#         for c in cards:
-#             docs.append(
-#                 Document(
-#                     page_content=c.toEmbeddingText(),
-#                     metadata={
-#                         "fileName": c.fileName,
-#                         "docId": c.docId,
-#                         "title": c.title,
-#                     },
-#                 )
-#             )
-#         self.store.add_documents(docs)
-#
-#     def searchCandidates(self, question: str, topN: int = 10) -> List[Dict[str, Any]]:
-#         self.ensureBuilt()
-#         results = self.store.similarity_search(question, k=topN)
-#         out: List[Dict[str, Any]] = []
-#         for d in results:
-#             meta = d.metadata or {}
-#             out.append(
-#                 {
-#                     "fileName": meta.get("fileName"),
-#                     "docId": meta.get("docId"),
-#                     "title": meta.get("title"),
-#                     # 설명은 너무 길면 LLM에 부담이라 일부만
-#                     "description": (d.page_content.split("[Description]\n")[-1][:280] if d.page_content else ""),
-#                 }
-#             )
-#         # 중복 제거
-#         uniq = {}
-#         for x in out:
-#             if x.get("fileName"):
-#                 uniq[x["fileName"]] = x
-#         return list(uniq.values())
-#
-#     def internalCloseStore(self) -> None:
-#         """
-#         Windows에서 chroma.sqlite3 잠금(WinError 32) 방지:
-#         - Chroma 내부 client system stop
-#         - 참조 제거 + GC
-#         """
-#         try:
-#             if getattr(self, "store", None) is not None:
-#                 client = getattr(self.store, "_client", None)
-#                 system = getattr(client, "_system", None)
-#                 if system is not None:
-#                     try:
-#                         system.stop()
-#                     except Exception:
-#                         pass
-#         finally:
-#             self.store = None  # type: ignore
-#             gc.collect()
-#             time.sleep(0.2)
-#
-#     def internalDeleteDirWithRetries(self, path: Path) -> None:
-#         if not path.exists():
-#             return
-#         lastErr = None
-#         for i in range(4):
-#             try:
-#                 shutil.rmtree(path)
-#                 return
-#             except Exception as e:
-#                 lastErr = e
-#                 time.sleep(0.2 * (i + 1))
-#         raise lastErr  # type: ignore
-#
-#     def rebuildIndex(self) -> None:
-#         """
-#         새로고침용: 기존 chroma_cards를 삭제하고 카드 인덱스를 다시 만든다.
-#         """
-#         self.store = None  # type: ignore
-#         self.internalCloseStore()
-#         # 파일 잠금 방지용: store 교체
-#         self.internalDeleteDirWithRetries(self.persistDir)
-#
-#         self.persistDir.mkdir(parents=True, exist_ok=True)
-#         self.store = Chroma(
-#             collection_name="briquebot_doc_cards",
-#             persist_directory=str(self.persistDir),
-#             embedding_function=self.embeddings,
-#         )
-#         self.ensureBuilt()
-#         logger.info("[DocCardStore] rebuildIndex done")
-
-
 import time
 import shutil
 import logging
@@ -280,31 +144,36 @@ class DocCardStore:
         logger.warning(f"[DocCardStore] move old failed (locked, keep as-is): {src}\n\terr={lastErr}")
 
     def rebuildIndexSwap(self) -> None:
-        """
-        새로고침: 새 버전 디렉토리에 재생성 → CURRENT 포인터 교체 → 이전 버전은 _old로 이동(가능하면)
-        """
         self.internalEnsureLayout()
 
         oldKey = self.internalReadCurrentKey()
+        oldStore = self.store  # oldStore 잡아두기
+
         newKey = f"v_{int(time.time())}"
         newDir = self.internalVersionsDir() / newKey
         newDir.mkdir(parents=True, exist_ok=True)
 
-        # 새 디렉토리에 새 store 생성
         newStore = Chroma(
             collection_name="briquebot_doc_cards",
             persist_directory=str(newDir),
             embedding_function=self.embeddings,
         )
 
-        # store 스왑 후 빌드
+        # 새 store로 스왑하고 빌드
         self.store = newStore
         self.ensureBuilt()
 
         # 포인터 교체
         self.internalWriteCurrentKey(newKey)
-
         logger.info(f"[DocCardStore] rebuild swap done current={newKey}")
+
+        # 여기서 oldStore를 확실히 닫아줘야 Windows 잠금이 풀림
+        if oldStore is not None:
+            self.internalCloseChroma(oldStore)
+
+        # 이제 oldKey를 old로 이동 시도
+        if oldKey and oldKey != newKey:
+            self.internalBestEffortMoveToOld(oldKey)
 
     def cleanupOld(self, keepLatest: int = 2, maxAgeDays: int = 2) -> None:
         """
@@ -324,7 +193,7 @@ class DocCardStore:
             except Exception:
                 pass
 
-        # 2) versions에서 current + 최신 keepLatest만 남기고 나머지는 _old로 이동(가능하면)
+        # 2) versions에서 current + 최신 keepLatest만 남기고 나머지는 _old로 이동
         currentKey = self.internalReadCurrentKey()
         vDir = self.internalVersionsDir()
         allDirs: List[Path] = [p for p in vDir.iterdir() if p.is_dir()]
@@ -349,3 +218,16 @@ class DocCardStore:
             except Exception:
                 continue
             self.internalBestEffortMoveToOld(p.name)
+
+    def internalCloseChroma(self, store: Chroma) -> None:
+        # Windows 파일 잠금 해제 핵심
+        try:
+            client = getattr(store, "_client", None)
+            system = getattr(client, "_system", None)
+            if system is not None:
+                try:
+                    system.stop()
+                except Exception:
+                    pass
+        except Exception:
+            pass
