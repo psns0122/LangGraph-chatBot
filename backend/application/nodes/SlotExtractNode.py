@@ -83,6 +83,10 @@ def internalRegexFallback(q: str, baseSlots: Dict[str, Any]) -> Dict[str, Any]:
             if m:
                 trip["location"] = m.group(1)
 
+        m = re.search(r"(\d+)\s*주", q or "")
+        if m:
+            trip["days"] = int(m.group(1)) * 7
+
         m = re.search(r"(\d+)\s*일", q or "")
         if m:
             trip["days"] = int(m.group(1))

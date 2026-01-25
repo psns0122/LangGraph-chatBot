@@ -21,11 +21,14 @@ class SmallTalkNode:
 
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
+        history = state.get("history") or []
+        recent = history[-6:] if len(history) > 6 else history
 
         prompt = (
             "너는 사내 챗봇의 잡담 모드다.\n"
             "친근하고 짧게 1~2문장으로 답해라.\n"
             "업무 정책/규정 질문으로 전환을 유도해도 좋다.\n\n"
+            f"[최근 대화]\n{recent}\n\n"
             f"[사용자]\n{q}\n"
         )
 
