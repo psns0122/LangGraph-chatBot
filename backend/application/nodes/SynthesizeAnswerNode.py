@@ -64,16 +64,18 @@ class SynthesizeAnswerNode:
 
         # 근거가 없으면 LLM 호출 자체를 안 함
         if not context:
-            return {"answerDraft": internalBuildFallbackDraft("자료에서 관련 근거를 찾지 못했습니다."), "synthesizeFailed": False}
+            return {"ragAnswer": internalBuildFallbackDraft("자료에서 관련 근거를 찾지 못했습니다."), "synthesizeFailed": False}
 
         prompt = (
             "너는 사내 규정 챗봇이다.\n"
             "아래 [근거] 안에서만 답하되, 사람이 읽기 쉽게 짧게 정리해라.\n"
-            "- 핵심 항목 5~10개 불릿\n"
+            "- 핵심 항목 3~6개 불릿\n"
+            "- 질문이 '얼마'를 묻는 경우 금액/수당을 최우선으로 요약\n"
+            "- 불필요한 일반 규정(항공/통신비 등)은 생략 가능\n"
             "- 마지막에 '근거:'로 파일명/페이지를 짧게(절대경로 금지)\n"
             "과장/추측 금지. 공손하게.\n\n"
             f"[질문]\n{q}\n\n"
-            f"[근거]\n{context[:6000]}\n\n"
+            f"[근거]\n{context[:2500]}\n\n"
             f"[근거 후보]\n- " + "\n- ".join(srcMini) + "\n"
         )
 
@@ -92,10 +94,9 @@ class SynthesizeAnswerNode:
                 )
                 text = (resp.text or "").strip()
                 if not text:
-                    return {"answerDraft": internalBuildFallbackDraft("답변 생성에 실패해서 근거만 제공됩니다."), "synthesizeFailed": True}
+                    return {"ragAnswer": internalBuildFallbackDraft("답변 생성에 실패해서 근거만 제공됩니다."), "synthesizeFailed": True}
 
-                # ⚠️ 근거를 여기서 “또” 붙이면 중복되기 쉬움 → LLM이 이미 '근거:'를 쓰게 했으니, 여기서는 추가로 붙이지 않음
-                return {"answerDraft": text, "synthesizeFailed": False}
+                return {"ragAnswer": text, "synthesizeFailed": False}
 
             except genaiErrors.ClientError as e:
                 # 429(RESOURCE_EXHAUSTED) = 쿼터 초과 → 500 던지지 말고 정상 응답으로 끝내기
@@ -111,7 +112,7 @@ class SynthesizeAnswerNode:
                     }
 
                 # 그 외 4xx도 fallback
-                return {"answerDraft": internalBuildFallbackDraft("LLM 호출이 거절되어 근거만 제공됩니다."), "synthesizeFailed": True}
+                return {"ragAnswer": internalBuildFallbackDraft("LLM 호출이 거절되어 근거만 제공됩니다."), "synthesizeFailed": True}
 
             except genaiErrors.ServerError as e:
                 # 503 overload → 짧게 재시도 후 fallback
@@ -127,6 +128,8 @@ class SynthesizeAnswerNode:
 
         # 여기까지 오면(대부분 503 재시도 실패) fallback
         return {
-            "answerDraft": internalBuildFallbackDraft(f"LLM 서버가 불안정해서(예: 503) 근거만 제공됩니다. err={type(lastErr).__name__ if lastErr else 'unknown'}"),
+            "ragAnswer": internalBuildFallbackDraft(
+                f"LLM 서버가 불안정해서(예: 503) 근거만 제공됩니다. err={type(lastErr).__name__ if lastErr else 'unknown'}"
+            ),
             "synthesizeFailed": True,
         }

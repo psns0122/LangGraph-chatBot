@@ -17,6 +17,7 @@ class GeneratePayrollStubNode:
     def run(self, state: GraphState) -> Dict:
         slots: Dict[str, Any] = state.get("payrollSlots") or {}
         routeType = state.get("routeType", "RAG_ONLY")
+        userQuestion = state.get("userQuestion", "")
 
         annual: Optional[int] = slots.get("annualGrossWon")
         monthly: Optional[int] = slots.get("monthlyGrossWon")
@@ -32,7 +33,32 @@ class GeneratePayrollStubNode:
         elif isinstance(annual, (int, float)) and annual and annual > 5_000_000:
             monthlyGross = int(round(float(annual) / 12.0))
 
+        trip = slots.get("trip") if isinstance(slots.get("trip"), dict) else {}
+        tripLocation = (trip or {}).get("location")
+        tripDays = (trip or {}).get("days")
+        tripNights = (trip or {}).get("nights")
+        hasTripIntent = any(k in (userQuestion or "") for k in ["출장", "출장비"])
+
         if not monthlyGross:
+            if trip or hasTripIntent:
+                lines = []
+                lines.append("출장비 계산을 하려면 규정과 출장 정보(지역/기간)가 필요해.")
+                if tripLocation:
+                    lines.append(f"- 출장 지역: {tripLocation} (확인)")
+                else:
+                    lines.append("- 출장 지역: (예: 구미)")
+
+                if isinstance(tripDays, (int, float)) or isinstance(tripNights, (int, float)):
+                    dayText = f"{int(tripDays)}일" if isinstance(tripDays, (int, float)) else "?일"
+                    nightText = f"{int(tripNights)}박" if isinstance(tripNights, (int, float)) else "?박"
+                    lines.append(f"- 출장 기간: {dayText} {nightText}")
+                else:
+                    lines.append("- 출장 기간: ?일 ?박")
+
+                lines.append("")
+                lines.append("월급(세전/세후) 계산도 가능해. 연봉/월급과 공제액 힌트를 알려주면 더 정확해져.")
+                return {"answerDraft": "\n".join(lines), "payrollSlots": slots}
+
             draft = (
                 "월급(세전/세후)을 계산하려면 기준 금액이 필요해.\n"
                 "- 예: '연봉 3550만원', '월급 300만원'\n"
@@ -68,8 +94,20 @@ class GeneratePayrollStubNode:
         if isinstance(dependents, (int, float)) and int(dependents) >= 0:
             lines.append(f"- 참고: 부양가족 {int(dependents)}명(정확 세후 계산 시 반영 가능)")
 
-        if routeType == "PAYROLL_TRIP":
+        if routeType == "PAYROLL_TRIP" or trip or hasTripIntent:
             lines.append("")
-            lines.append("출장비 합산은 다음 단계에서(기간/등급/지역 + 규정 근거 기반) 확장 가능해.")
+            lines.append("출장비 계산을 하려면 규정과 출장 정보(지역/기간)가 필요해.")
+            if tripLocation:
+                lines.append(f"- 출장 지역: {tripLocation} (확인)")
+            else:
+                lines.append("- 출장 지역: (예: 구미)")
+
+            if isinstance(tripDays, (int, float)) or isinstance(tripNights, (int, float)):
+                dayText = f"{int(tripDays)}일" if isinstance(tripDays, (int, float)) else "?일"
+                nightText = f"{int(tripNights)}박" if isinstance(tripNights, (int, float)) else "?박"
+                lines.append(f"- 출장 기간: {dayText} {nightText}")
+            else:
+                lines.append("- 출장 기간: ?일 ?박")
+
 
         return {"answerDraft": "\n".join(lines), "payrollSlots": slots}

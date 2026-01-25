@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from pathlib import Path
 from typing import Dict, List, Optional
 
@@ -44,6 +45,15 @@ def internalCountKeywordHits(contextLower: str, keywords: List[str]) -> int:
     return hits
 
 
+def internalHasMoney(context: str, location: Optional[str] = None) -> bool:
+    if not context:
+        return False
+    if location:
+        pattern = rf"{location}[^\n]*?(\d[\d,]{2,})\s*원"
+        return bool(re.search(pattern, context))
+    return bool(re.search(r"\d[\d,]{2,}\s*원", context))
+
+
 class VerifyRagNode:
     """
     VerifyRagNode (메타데이터 기반)
@@ -55,6 +65,10 @@ class VerifyRagNode:
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
         context = (state.get("ragContext") or "").strip()
+        intentType = state.get("intentType", "UNKNOWN")
+        payrollSlots = state.get("payrollSlots") or {}
+        trip = payrollSlots.get("trip") if isinstance(payrollSlots.get("trip"), dict) else {}
+        location = (trip or {}).get("location")
 
         expandRound = int(state.get("expandRound") or 0)
         maxRounds = int(state.get("maxExpandRounds") or 2)
@@ -64,6 +78,11 @@ class VerifyRagNode:
             if expandRound < maxRounds:
                 return {"shouldExpand": True, "expandRound": expandRound + 1}
             return {"shouldExpand": False}
+
+        if intentType == "TRIP_COST" and not internalHasMoney(context, location=location):
+            if expandRound < maxRounds:
+                return {"shouldExpand": True, "expandRound": expandRound + 1}
+            return {"shouldExpand": False, "ragContext": "", "sources": []}
 
         selectedDocs: List[str] = state.get("selectedDocs") or []
         if not selectedDocs:
