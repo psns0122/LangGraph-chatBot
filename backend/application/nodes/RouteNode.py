@@ -1,7 +1,12 @@
 from __future__ import annotations
 
 import logging
+import os
 from typing import Dict, List, Optional, Any
+
+from google import genai
+from google.genai import types
+from google.genai import errors as genaiErrors
 
 from application.graph.GraphState import GraphState
 from infrastructure.catalog.DocCatalog import DocCatalog, DocCard
@@ -71,28 +76,6 @@ def internalLooksLikeTrip(qLower: str) -> bool:
     return any(k in qLower for k in ["출장", "출장비", "일비", "숙박비", "교통비"])
 
 
-def internalLooksLikeSmallTalk(qLower: str) -> bool:
-    return any(
-        k in qLower
-        for k in [
-            "안녕",
-            "하이",
-            "hello",
-            "hi",
-            "ㅎㅎ",
-            "ㅋㅋ",
-            "고마워",
-            "고맙",
-            "thanks",
-            "반가워",
-            "잘 지내",
-            "뭐해",
-            "잡담",
-            "수다",
-        ]
-    )
-
-
 def internalLooksLikePolicy(qLower: str) -> bool:
     return any(k in qLower for k in ["취업규칙", "보안", "교육", "복리후생", "규정", "매뉴얼"])
 
@@ -104,6 +87,46 @@ class RouteNode:
     - 단, 급여 모드(activeMode)면 명확한 이탈이 아닌 한 PAYROLL 유지
     """
 
+    def __init__(self, model: str = "gemini-2.5-flash-lite") -> None:
+        apiKey = os.getenv("GOOGLE_API_KEY", "").strip()
+        if not apiKey:
+            raise RuntimeError("GOOGLE_API_KEY is missing")
+        self.client = genai.Client(api_key=apiKey)
+        self.model = model
+
+    def internalClassifyFallback(self, q: str) -> Optional[str]:
+        if not q.strip():
+            return None
+
+        prompt = (
+            "너는 사내 챗봇의 질문 분류기다.\n"
+            "다음 중 하나만 출력해라: CHAT_ONLY, RAG_ONLY.\n"
+            "CHAT_ONLY: 잡담/인사/감정 표현 등 업무 규정과 무관한 대화.\n"
+            "RAG_ONLY: 사내 규정/정책/출장비 기준 등 문서 근거가 필요한 질문.\n\n"
+            f"[질문]\n{q}\n"
+        )
+
+        try:
+            resp = self.client.models.generate_content(
+                model=self.model,
+                contents=[types.Content(role="user", parts=[types.Part(text=prompt)])],
+                config=types.GenerateContentConfig(
+                    temperature=0.2,
+                    max_output_tokens=30,
+                ),
+            )
+            text = (resp.text or "").strip().upper()
+            if "CHAT_ONLY" in text:
+                return "CHAT_ONLY"
+            if "RAG_ONLY" in text:
+                return "RAG_ONLY"
+            return None
+        except genaiErrors.ClientError as e:
+            logger.warning(f"[RouteNode] classify ClientError: {e}")
+        except Exception as e:
+            logger.exception(f"[RouteNode] classify unexpected: {e}")
+        return None
+
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
         qLower = internalNormalizeText(q)
@@ -112,7 +135,6 @@ class RouteNode:
         tripIntent = internalLooksLikeTrip(qLower)
         payrollIntent = internalLooksLikePayroll(qLower)
         policyIntent = internalLooksLikePolicy(qLower)
-        smallTalkIntent = internalLooksLikeSmallTalk(qLower)
 
         # 1) Sticky: PAYROLL 모드면 명확한 이탈이 아닌 한 유지
         if activeMode == "PAYROLL":
@@ -125,8 +147,10 @@ class RouteNode:
                 logger.info(f"[RouteNode] sticky PAYROLL -> {lastRoute}")
                 return {"routeType": lastRoute}
 
-        if smallTalkIntent and not (payrollIntent or policyIntent or tripIntent):
-            return {"routeType": "CHAT_ONLY"}
+        if not (payrollIntent or policyIntent or tripIntent):
+            classified = self.internalClassifyFallback(q)
+            if classified == "CHAT_ONLY":
+                return {"routeType": "CHAT_ONLY"}
 
         if tripIntent and not policyIntent:
             return {"routeType": "RAG_ONLY", "tripIntent": True}
