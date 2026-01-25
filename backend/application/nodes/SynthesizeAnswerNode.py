@@ -2,9 +2,10 @@ import os
 import time
 import logging
 from pathlib import Path
-from typing import Dict, Any, List
+from typing import Dict, Any, List, Optional
 
 from application.graph.GraphState import GraphState
+from application.nodes.GeneratePayrollStubNode import internalFormatWon, internalRoundWon
 
 from google import genai
 from google.genai import types
@@ -44,6 +45,56 @@ class SynthesizeAnswerNode:
         context = (state.get("ragContext") or "").strip()
         sources = state.get("sources") or []
         srcMini = internalFormatSourcesMini(sources, limit=5)
+        payrollSlots = state.get("payrollSlots") or {}
+        tripIntent = bool(state.get("tripIntent")) or bool(payrollSlots.get("trip"))
+        trip = payrollSlots.get("trip") if isinstance(payrollSlots.get("trip"), dict) else {}
+        tripLocation = (trip or {}).get("location")
+        tripDays = (trip or {}).get("days")
+        tripNights = (trip or {}).get("nights")
+        annual: Optional[int] = payrollSlots.get("annualGrossWon")
+        monthly: Optional[int] = payrollSlots.get("monthlyGrossWon")
+        deductionHint = payrollSlots.get("monthlyDeductionHintWon")
+
+        def internalBuildPayrollSummary() -> List[str]:
+            monthlyGross: Optional[int] = None
+            if isinstance(monthly, (int, float)) and monthly and monthly > 50_000:
+                monthlyGross = int(monthly)
+            elif isinstance(annual, (int, float)) and annual and annual > 5_000_000:
+                monthlyGross = int(round(float(annual) / 12.0))
+
+            if not monthlyGross:
+                return []
+
+            monthlyGrossR = internalRoundWon(monthlyGross, 1000)
+            if isinstance(deductionHint, (int, float)) and 0 < float(deductionHint) < 2_000_000:
+                net = internalRoundWon(monthlyGross - float(deductionHint), 1000)
+                netLine = f"- 월 세후(추정): {internalFormatWon(net)}  (월 공제액 약 {internalFormatWon(int(deductionHint))} 가정)"
+            else:
+                netLow = internalRoundWon(monthlyGross * 0.88, 1000)
+                netHigh = internalRoundWon(monthlyGross * 0.92, 1000)
+                netLine = f"- 월 세후(추정 범위): {internalFormatWon(netLow)} ~ {internalFormatWon(netHigh)}"
+
+            lines = ["급여(추정) 계산 결과야. (정확 계산은 공제조건 필요)"]
+            if isinstance(annual, (int, float)) and annual and annual > 5_000_000:
+                lines.append(f"- 기준: 연봉 {internalFormatWon(int(annual))}")
+            else:
+                lines.append("- 기준: (월급 기준으로 계산)")
+            lines.append(f"- 월 세전(추정): {internalFormatWon(monthlyGrossR)}")
+            lines.append(netLine)
+            return lines
+
+        def internalBuildTripFollowup() -> List[str]:
+            if not tripIntent:
+                return []
+
+            lines: List[str] = ["다음 정보를 알려주면 출장비 합산이나 다음달 실수령액 계산을 도와줄게."]
+            if not tripLocation:
+                lines.append("- 출장 지역 (예: 구미)")
+            if not (isinstance(tripDays, (int, float)) or isinstance(tripNights, (int, float))):
+                lines.append("- 출장 기간 (예: 3박 4일)")
+            lines.append("- 직급/등급/숙박 기준")
+            lines.append("- 교통비 포함 여부")
+            return lines
 
         def internalBuildFallbackDraft(prefix: str) -> str:
             if not context:
@@ -93,6 +144,20 @@ class SynthesizeAnswerNode:
                 text = (resp.text or "").strip()
                 if not text:
                     return {"answerDraft": internalBuildFallbackDraft("답변 생성에 실패해서 근거만 제공됩니다."), "synthesizeFailed": True}
+
+                extraBlocks: List[str] = []
+                payrollSummary = internalBuildPayrollSummary()
+                if payrollSummary:
+                    extraBlocks.append("\n".join(payrollSummary))
+                elif tripIntent:
+                    extraBlocks.append("연봉/월급(세전)과 공제액 힌트를 알려주면 다음달 세전·세후 예상도 계산해줄게.")
+
+                tripFollowup = internalBuildTripFollowup()
+                if tripFollowup:
+                    extraBlocks.append("\n".join(tripFollowup))
+
+                if extraBlocks:
+                    text = f"{text}\n\n" + "\n\n".join(extraBlocks)
 
                 # ⚠️ 근거를 여기서 “또” 붙이면 중복되기 쉬움 → LLM이 이미 '근거:'를 쓰게 했으니, 여기서는 추가로 붙이지 않음
                 return {"answerDraft": text, "synthesizeFailed": False}

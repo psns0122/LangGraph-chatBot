@@ -50,7 +50,47 @@ def internalScore(qLower: str, chooseWhen: List[str], avoidWhen: List[str]) -> i
 
 
 def internalLooksLikePayroll(qLower: str) -> bool:
-    return any(k in qLower for k in ["연봉", "월급", "급여", "세전", "세후", "실수령", "공제", "국민연금", "건보", "보험"])
+    return any(
+        k in qLower
+        for k in [
+            "연봉",
+            "월급",
+            "급여",
+            "세전",
+            "세후",
+            "실수령",
+            "공제",
+            "국민연금",
+            "건보",
+            "보험",
+        ]
+    )
+
+
+def internalLooksLikeTrip(qLower: str) -> bool:
+    return any(k in qLower for k in ["출장", "출장비", "일비", "숙박비", "교통비"])
+
+
+def internalLooksLikeSmallTalk(qLower: str) -> bool:
+    return any(
+        k in qLower
+        for k in [
+            "안녕",
+            "하이",
+            "hello",
+            "hi",
+            "ㅎㅎ",
+            "ㅋㅋ",
+            "고마워",
+            "고맙",
+            "thanks",
+            "반가워",
+            "잘 지내",
+            "뭐해",
+            "잡담",
+            "수다",
+        ]
+    )
 
 
 def internalLooksLikePolicy(qLower: str) -> bool:
@@ -69,10 +109,14 @@ class RouteNode:
         qLower = internalNormalizeText(q)
         sessionVars = state.get("sessionVars") or {}
         activeMode = str(sessionVars.get("activeMode", "")).strip()
+        tripIntent = internalLooksLikeTrip(qLower)
+        payrollIntent = internalLooksLikePayroll(qLower)
+        policyIntent = internalLooksLikePolicy(qLower)
+        smallTalkIntent = internalLooksLikeSmallTalk(qLower)
 
         # 1) Sticky: PAYROLL 모드면 명확한 이탈이 아닌 한 유지
         if activeMode == "PAYROLL":
-            if internalLooksLikePolicy(qLower) and not internalLooksLikePayroll(qLower):
+            if (policyIntent or tripIntent) and not payrollIntent:
                 pass
             else:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
@@ -80,6 +124,12 @@ class RouteNode:
                     lastRoute = "PAYROLL_ONLY"
                 logger.info(f"[RouteNode] sticky PAYROLL -> {lastRoute}")
                 return {"routeType": lastRoute}
+
+        if smallTalkIntent and not (payrollIntent or policyIntent or tripIntent):
+            return {"routeType": "CHAT_ONLY"}
+
+        if tripIntent and not policyIntent:
+            return {"routeType": "RAG_ONLY", "tripIntent": True}
 
         # 2) 아니면 기존 라우팅 카드 점수 기반
         routeCards = internalLoadRouteCards()
@@ -98,8 +148,10 @@ class RouteNode:
                 bestScore = score
                 bestRoute = routeType
 
-        if bestRoute == "RAG_ONLY" and internalLooksLikePayroll(qLower):
+        if bestRoute == "RAG_ONLY" and payrollIntent:
             bestRoute = "PAYROLL_ONLY"
 
         logger.info(f"[RouteNode] routeType={bestRoute} score={bestScore}")
+        if tripIntent:
+            return {"routeType": bestRoute, "tripIntent": True}
         return {"routeType": bestRoute}
