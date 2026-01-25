@@ -42,7 +42,7 @@ class GeneratePayrollStubNode:
         if not monthlyGross:
             if trip or hasTripIntent:
                 lines = []
-                lines.append("출장비 계산을 하려면 규정(일비/숙박비/교통비)과 출장 정보가 필요해.")
+                lines.append("출장비 계산을 하려면 규정과 출장 정보(지역/기간)가 필요해.")
                 if tripLocation:
                     lines.append(f"- 출장 지역: {tripLocation} (확인)")
                 else:
@@ -55,8 +55,6 @@ class GeneratePayrollStubNode:
                 else:
                     lines.append("- 출장 기간: ?일 ?박")
 
-                lines.append("- 직급/등급/숙박 기준: ?")
-                lines.append("- 교통비 포함 여부: ?")
                 lines.append("")
                 lines.append("월급(세전/세후) 계산도 가능해. 연봉/월급과 공제액 힌트를 알려주면 더 정확해져.")
                 return {"answerDraft": "\n".join(lines), "payrollSlots": slots}
@@ -98,7 +96,7 @@ class GeneratePayrollStubNode:
 
         if routeType == "PAYROLL_TRIP" or trip or hasTripIntent:
             lines.append("")
-            lines.append("출장비 계산을 하려면 규정(일비/숙박비/교통비)과 출장 정보가 필요해.")
+            lines.append("출장비 계산을 하려면 규정과 출장 정보(지역/기간)가 필요해.")
             if tripLocation:
                 lines.append(f"- 출장 지역: {tripLocation} (확인)")
             else:
@@ -111,7 +109,5 @@ class GeneratePayrollStubNode:
             else:
                 lines.append("- 출장 기간: ?일 ?박")
 
-            lines.append("- 직급/등급/숙박 기준: ?")
-            lines.append("- 교통비 포함 여부: ?")
 
         return {"answerDraft": "\n".join(lines), "payrollSlots": slots}
