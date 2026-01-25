@@ -56,6 +56,7 @@ class SynthesizeAnswerNode:
         monthly: Optional[int] = payrollSlots.get("monthlyGrossWon")
         deductionHint = payrollSlots.get("monthlyDeductionHintWon")
         askCombine = any(k in (q or "") for k in ["합산", "다음달", "실수령", "세후", "월급"])
+        askTripOnly = any(k in (q or "") for k in ["출장비", "출장 수당", "출장수당", "일비", "여비"])
 
         def internalBuildPayrollSummary() -> List[str]:
             monthlyGross: Optional[int] = None
@@ -194,7 +195,7 @@ class SynthesizeAnswerNode:
             "- 마지막에 '근거:'로 파일명/페이지를 짧게(절대경로 금지)\n"
             "과장/추측 금지. 공손하게.\n\n"
             f"[질문]\n{q}\n\n"
-            f"[근거]\n{context[:6000]}\n\n"
+            f"[근거]\n{context[:3500]}\n\n"
             f"[근거 후보]\n- " + "\n- ".join(srcMini) + "\n"
         )
 
@@ -227,6 +228,9 @@ class SynthesizeAnswerNode:
                 tripFollowup = internalBuildTripFollowup()
                 if tripFollowup:
                     extraBlocks.append("\n".join(tripFollowup))
+
+                if askTripOnly and not (annual or monthly):
+                    extraBlocks.append("연봉/월급을 알려주면 출장비 합산 월급도 계산해줄게.")
 
                 if extraBlocks:
                     text = f"{text}\n\n" + "\n\n".join(extraBlocks)

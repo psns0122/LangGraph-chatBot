@@ -17,7 +17,10 @@ internalRouteCardsCache: Optional[List[DocCard]] = None
 
 
 def internalNormalizeText(text: str) -> str:
-    return (text or "").strip().lower()
+    normalized = (text or "").strip().lower()
+    normalized = normalized.replace("우러급", "월급")
+    normalized = normalized.replace("우월급", "월급")
+    return normalized
 
 
 def internalGetList(hints: Dict[str, Any], key: str) -> List[str]:

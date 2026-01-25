@@ -58,6 +58,10 @@ def internalRegexFallback(q: str, baseSlots: Dict[str, Any]) -> Dict[str, Any]:
             m = re.search(r"연봉\s*(\d{3,5})\s*만\s*원", txt)
             if m:
                 patch["annualGrossWon"] = int(m.group(1)) * 10_000
+            else:
+                m = re.search(r"연봉\s*(\d{3,5})", txt)
+                if m:
+                    patch["annualGrossWon"] = int(m.group(1)) * 10_000
     if "월급" in (q or ""):
         m = re.search(r"월급\s*(\d+)\s*만\s*원", txt)
         if m:
