@@ -14,6 +14,7 @@ from application.nodes.LLMDocSelectNode import LLMDocSelectNode
 from application.nodes.RetrievePolicyNode import RetrievePolicyNode
 from application.nodes.VerifyRagNode import VerifyRagNode
 from application.nodes.SynthesizeAnswerNode import SynthesizeAnswerNode
+from application.nodes.SlotExtractNode import SlotExtractNode
 from application.nodes.GeneratePayrollStubNode import GeneratePayrollStubNode
 from application.nodes.FinalizeNode import FinalizeNode
 
@@ -50,10 +51,11 @@ class ChatGraph:
       2) route
          - 질문 의도를 분류하여 routeType 결정
          - 예: PAYROLL_TRIP(출장비/급여계산 성격) vs RAG_ONLY(문서 질의)
-      3-A) payrollStub (routeType == PAYROLL_TRIP)
-         - (현재는 stub) 계산/급여/출장비 관련 임시 응답 생성
-         - 다음 슬라이스에서 SlotExtract → TripPolicyLookup → Calculate로 확장 예정
-      3-B) candidateSelect (routeType != PAYROLL_TRIP)
+      3-A) slotExtract (routeType == PAYROLL_*)
+         - LLM 슬롯 추출(급여 계산용 상태 유지)
+      3-B) payrollCalc
+         - 급여 계산 결과 생성
+      3-C) candidateSelect (routeType == RAG_ONLY)
          - 1차 후보 문서/카드 선택(벡터스토어/메타 기반 후보군)
       4) llmSelect
          - 후보군을 LLM이 재랭킹(우선순위 결정)
@@ -80,7 +82,8 @@ class ChatGraph:
         self.verifyRagNode = VerifyRagNode()
         self.synthesizeAnswerNode = SynthesizeAnswerNode()
 
-        # 계산/출장비(현재는 stub)
+        # 계산/출장비
+        self.slotExtractNode = SlotExtractNode()
         self.generatePayrollStubNode = GeneratePayrollStubNode()
 
         # 공통 마무리
@@ -101,7 +104,8 @@ class ChatGraph:
         builder.add_node("verifyRag", internalWrapNode("verifyRag", self.verifyRagNode.run))
         builder.add_node("synthesize", internalWrapNode("synthesize", self.synthesizeAnswerNode.run))
 
-        builder.add_node("payrollStub", internalWrapNode("payrollStub", self.generatePayrollStubNode.run))
+        builder.add_node("slotExtract", internalWrapNode("slotExtract", self.slotExtractNode.run))
+        builder.add_node("payrollCalc", internalWrapNode("payrollCalc", self.generatePayrollStubNode.run))
         builder.add_node("finalize", internalWrapNode("finalize", self.finalizeNode.run))
 
         # ---- Edges ----
@@ -111,10 +115,8 @@ class ChatGraph:
         # route 결과에 따라 분기
         def pickBranch(state: GraphState) -> str:
             routeType = state.get("routeType", "RAG_ONLY")
-            # PAYROLL_ONLY는 문서근거가 없어도 계산 가능 → 바로 계산 노드
-            if routeType == "PAYROLL_ONLY":
-                return "payrollStub"
-            # PAYROLL_TRIP은 규정 근거가 필요할 수 있음 → RAG 파이프라인 먼저
+            if str(routeType).startswith("PAYROLL"):
+                return "slotExtract"
             return "candidateSelect"
 
         builder.add_conditional_edges("route", pickBranch)
@@ -129,17 +131,14 @@ class ChatGraph:
             if state.get("shouldExpand"):
                 return "candidateSelect"
 
-            routeType = state.get("routeType", "RAG_ONLY")
-            # PAYROLL_TRIP은 근거(context) 기반으로 "계산 답변"을 만들어야 함
-            if routeType == "PAYROLL_TRIP":
-                return "payrollStub"
-
             return "synthesize"
 
         builder.add_conditional_edges("verifyRag", afterVerify)
 
+        builder.add_edge("slotExtract", "payrollCalc")
+        builder.add_edge("payrollCalc", "finalize")
+
         builder.add_edge("synthesize", "finalize")
-        builder.add_edge("payrollStub", "finalize")
 
         builder.add_edge("finalize", END)
 

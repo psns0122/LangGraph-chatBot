@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import json
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Dict, Any, Optional
+
+logger = logging.getLogger("DocCatalog")
 
 
 @dataclass
@@ -69,7 +72,11 @@ class DocCatalog:
         return cards
 
     def internalLoadJson(self, path: Path) -> List[DocCard]:
-        raw = json.loads(path.read_text(encoding="utf-8"))
+        try:
+            raw = json.loads(path.read_text(encoding="utf-8"))
+        except Exception as e:
+            logger.warning(f"[DocCatalog] skip invalid json: {path} err={e}")
+            return []
         if isinstance(raw, list):
             return [self.internalToCard(x) for x in raw]
         if isinstance(raw, dict):

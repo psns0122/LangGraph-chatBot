@@ -1,4 +1,4 @@
-from typing import Optional, Dict, List
+from typing import Optional, Dict, List, Any
 from uuid import uuid4
 from infrastructure.MemoryChatStore import MemoryChatStore
 from application.graph.ChatGraph import ChatGraph
@@ -16,15 +16,35 @@ class ChatApplication:
         historyModels = self.store.getHistory(actualSessionId)
         history: List[Dict[str, str]] = [{"role": m.role, "content": m.content} for m in historyModels]
 
+        sessionVars: Dict[str, Any] = self.store.getSessionVars(actualSessionId)
+        payrollSlots = sessionVars.get("payrollSlots", {}) or {}
+
         state = {
             "sessionId": actualSessionId,
             "userQuestion": message,
             "history": history,
             "errors": [],
+            "sessionVars": sessionVars,
+            "payrollSlots": payrollSlots,
         }
 
         resultState = self.graph.invoke(state)
         finalAnswer = resultState.get("finalAnswer", "(no answer)")
+
+        patchVars: Dict[str, Any] = {}
+        routeType = resultState.get("routeType")
+        newSlots = resultState.get("payrollSlots")
+
+        if isinstance(routeType, str) and routeType:
+            patchVars["lastRouteType"] = routeType
+            if routeType.startswith("PAYROLL"):
+                patchVars["activeMode"] = "PAYROLL"
+
+        if isinstance(newSlots, dict):
+            patchVars["payrollSlots"] = newSlots
+
+        if patchVars:
+            self.store.mergeSessionVars(actualSessionId, patchVars)
 
         self.store.appendMessage(actualSessionId, "assistant", finalAnswer)
 

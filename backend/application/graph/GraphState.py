@@ -1,4 +1,4 @@
-from typing import List, Dict, TypedDict, Optional, Literal
+from typing import List, Dict, TypedDict, Literal, Any
 
 RouteType = Literal["RAG_ONLY", "PAYROLL_ONLY", "PAYROLL_TRIP"]
 
@@ -6,6 +6,10 @@ class GraphState(TypedDict, total=False):
     sessionId: str
     userQuestion: str
     history: List[Dict[str, str]]
+    errors: List[str]
+
+    sessionVars: Dict[str, Any]
+    payrollSlots: Dict[str, Any]
 
     routeType: RouteType
 
