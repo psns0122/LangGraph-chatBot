@@ -34,6 +34,8 @@ class ChatApplication:
         patchVars: Dict[str, Any] = {}
         routeType = resultState.get("routeType")
         newSlots = resultState.get("payrollSlots")
+        responseBlocks = resultState.get("responseBlocks")
+        intentType = resultState.get("intentType")
 
         if isinstance(routeType, str) and routeType:
             patchVars["lastRouteType"] = routeType
@@ -42,6 +44,10 @@ class ChatApplication:
 
         if isinstance(newSlots, dict):
             patchVars["payrollSlots"] = newSlots
+        if isinstance(responseBlocks, list):
+            patchVars["lastResponseBlocks"] = responseBlocks
+        if isinstance(intentType, str) and intentType:
+            patchVars["lastIntentType"] = intentType
 
         if patchVars:
             self.store.mergeSessionVars(actualSessionId, patchVars)

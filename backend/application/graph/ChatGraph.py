@@ -8,14 +8,20 @@ from application.graph.GraphState import GraphState
 
 # Node Imports
 from application.nodes.PrepareNode import PrepareNode
-from application.nodes.RouteNode import RouteNode
+from application.nodes.IntentRouterNode import IntentRouterNode
 from application.nodes.CandidateSelectNode import CandidateSelectNode
 from application.nodes.LLMDocSelectNode import LLMDocSelectNode
 from application.nodes.RetrievePolicyNode import RetrievePolicyNode
 from application.nodes.VerifyRagNode import VerifyRagNode
 from application.nodes.SynthesizeAnswerNode import SynthesizeAnswerNode
 from application.nodes.SlotExtractNode import SlotExtractNode
-from application.nodes.GeneratePayrollStubNode import GeneratePayrollStubNode
+from application.nodes.TripExtractNode import TripExtractNode
+from application.nodes.SmallTalkNode import SmallTalkNode
+from application.nodes.AssumptionEngineNode import AssumptionEngineNode
+from application.nodes.TripCostEstimateNode import TripCostEstimateNode
+from application.nodes.PayrollEstimateNode import PayrollEstimateNode
+from application.nodes.AggregateEstimateNode import AggregateEstimateNode
+from application.nodes.ResponseComposerNode import ResponseComposerNode
 from application.nodes.FinalizeNode import FinalizeNode
 
 logger = logging.getLogger("ChatGraph")
@@ -73,7 +79,7 @@ class ChatGraph:
     def __init__(self) -> None:
         # 공통 준비/라우팅
         self.prepareNode = PrepareNode()
-        self.routeNode = RouteNode()
+        self.intentRouterNode = IntentRouterNode()
 
         # RAG 파이프라인 노드들
         self.candidateSelectNode = CandidateSelectNode()
@@ -84,7 +90,13 @@ class ChatGraph:
 
         # 계산/출장비
         self.slotExtractNode = SlotExtractNode()
-        self.generatePayrollStubNode = GeneratePayrollStubNode()
+        self.tripExtractNode = TripExtractNode()
+        self.smallTalkNode = SmallTalkNode()
+        self.assumptionEngineNode = AssumptionEngineNode()
+        self.tripCostEstimateNode = TripCostEstimateNode()
+        self.payrollEstimateNode = PayrollEstimateNode()
+        self.aggregateEstimateNode = AggregateEstimateNode()
+        self.responseComposerNode = ResponseComposerNode()
 
         # 공통 마무리
         self.finalizeNode = FinalizeNode()
@@ -96,7 +108,7 @@ class ChatGraph:
 
         # ---- Nodes (로그 래퍼 포함) ----
         builder.add_node("prepare", internalWrapNode("prepare", self.prepareNode.run))
-        builder.add_node("route", internalWrapNode("route", self.routeNode.run))
+        builder.add_node("intentRouter", internalWrapNode("intentRouter", self.intentRouterNode.run))
 
         builder.add_node("candidateSelect", internalWrapNode("candidateSelect", self.candidateSelectNode.run))
         builder.add_node("llmSelect", internalWrapNode("llmSelect", self.llmDocSelectNode.run))
@@ -105,41 +117,68 @@ class ChatGraph:
         builder.add_node("synthesize", internalWrapNode("synthesize", self.synthesizeAnswerNode.run))
 
         builder.add_node("slotExtract", internalWrapNode("slotExtract", self.slotExtractNode.run))
-        builder.add_node("payrollCalc", internalWrapNode("payrollCalc", self.generatePayrollStubNode.run))
+        builder.add_node("tripExtract", internalWrapNode("tripExtract", self.tripExtractNode.run))
+        builder.add_node("assumptionEngine", internalWrapNode("assumptionEngine", self.assumptionEngineNode.run))
+        builder.add_node("tripEstimate", internalWrapNode("tripEstimate", self.tripCostEstimateNode.run))
+        builder.add_node("payrollEstimate", internalWrapNode("payrollEstimate", self.payrollEstimateNode.run))
+        builder.add_node("aggregateEstimate", internalWrapNode("aggregateEstimate", self.aggregateEstimateNode.run))
+        builder.add_node("responseCompose", internalWrapNode("responseCompose", self.responseComposerNode.run))
+        builder.add_node("smallTalk", internalWrapNode("smallTalk", self.smallTalkNode.run))
         builder.add_node("finalize", internalWrapNode("finalize", self.finalizeNode.run))
 
         # ---- Edges ----
         builder.add_edge(START, "prepare")
-        builder.add_edge("prepare", "route")
+        builder.add_edge("prepare", "intentRouter")
+        builder.add_edge("intentRouter", "tripExtract")
 
         # route 결과에 따라 분기
         def pickBranch(state: GraphState) -> str:
-            routeType = state.get("routeType", "RAG_ONLY")
-            if str(routeType).startswith("PAYROLL"):
+            intentType = state.get("intentType", "UNKNOWN")
+            if intentType == "SMALL_TALK":
+                return "smallTalk"
+            if intentType == "PAYROLL":
+                return "slotExtract"
+            if intentType == "TRIP_COST":
                 return "slotExtract"
             return "candidateSelect"
 
-        builder.add_conditional_edges("route", pickBranch)
+        builder.add_conditional_edges("tripExtract", pickBranch)
 
         # RAG 흐름
         builder.add_edge("candidateSelect", "llmSelect")
         builder.add_edge("llmSelect", "retrievePolicy")
         builder.add_edge("retrievePolicy", "verifyRag")
 
+        def afterSlotExtract(state: GraphState) -> str:
+            intentType = state.get("intentType", "UNKNOWN")
+            if intentType == "PAYROLL":
+                return "payrollEstimate"
+            if intentType == "TRIP_COST":
+                return "candidateSelect"
+            return "candidateSelect"
+
+        builder.add_conditional_edges("slotExtract", afterSlotExtract)
+
+        builder.add_edge("payrollEstimate", "responseCompose")
+
         # verify 결과에 따라 루프 또는 다음 단계
         def afterVerify(state: GraphState) -> str:
             if state.get("shouldExpand"):
                 return "candidateSelect"
-
+            intentType = state.get("intentType", "UNKNOWN")
+            if intentType == "TRIP_COST":
+                return "tripEstimate"
             return "synthesize"
 
         builder.add_conditional_edges("verifyRag", afterVerify)
 
-        builder.add_edge("slotExtract", "payrollCalc")
-        builder.add_edge("payrollCalc", "finalize")
+        builder.add_edge("tripEstimate", "assumptionEngine")
+        builder.add_edge("assumptionEngine", "payrollEstimate")
+        builder.add_edge("payrollEstimate", "aggregateEstimate")
+        builder.add_edge("aggregateEstimate", "responseCompose")
 
-        builder.add_edge("synthesize", "finalize")
-
+        builder.add_edge("synthesize", "responseCompose")
+        builder.add_edge("responseCompose", "finalize")
         builder.add_edge("finalize", END)
 
         return builder.compile()
