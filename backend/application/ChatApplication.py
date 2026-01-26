@@ -39,6 +39,8 @@ class ChatApplication:
             patchVars["lastRouteType"] = routeType
             if routeType.startswith("PAYROLL"):
                 patchVars["activeMode"] = "PAYROLL"
+            else:
+                patchVars["activeMode"] = ""
 
         if isinstance(newSlots, dict):
             patchVars["payrollSlots"] = newSlots

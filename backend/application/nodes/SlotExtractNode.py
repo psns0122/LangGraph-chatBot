@@ -9,6 +9,7 @@ from google.genai import types
 from google.genai import errors as genaiErrors
 
 from application.graph.GraphState import GraphState
+from application.nodes.intent_utils import TRIP_KEYWORDS
 
 logger = logging.getLogger("SlotExtractNode")
 
@@ -77,9 +78,15 @@ def internalRegexFallback(q: str, baseSlots: Dict[str, Any], forceTrip: bool = F
     if "세전" in q or "gross" in qLower:
         patch["askGross"] = True
 
-    hasTripKeyword = any(
-        k in (q or "") for k in ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
-    )
+    m = re.search(r"(일비|출장\s*수당|출장수당|사이트비)\s*(\d+)\s*만\s*원", txt)
+    if m:
+        patch["tripDailyRateWon"] = int(m.group(2)) * 10_000
+    else:
+        m = re.search(r"(일비|출장\s*수당|출장수당|사이트비)\s*(\d[\d,]*)\s*원", txt)
+        if m:
+            patch["tripDailyRateWon"] = int(m.group(2).replace(",", ""))
+
+    hasTripKeyword = any(k in (q or "") for k in TRIP_KEYWORDS)
     if hasTripKeyword or forceTrip or isinstance(baseSlots.get("trip"), dict):
         trip = baseSlots.get("trip") if isinstance(baseSlots.get("trip"), dict) else {}
         trip = dict(trip or {})
@@ -138,6 +145,7 @@ class SlotExtractNode:
             "  \"askGross\": boolean|null,\n"
             "  \"dependents\": number|null,\n"
             "  \"monthlyDeductionHintWon\": number|null,\n"
+            "  \"tripDailyRateWon\": number|null,\n"
             "  \"trip\": {\"location\": string|null, \"days\": number|null, \"nights\": number|null} | null,\n"
             "  \"confidence\": number,\n"
             "  \"notes\": string|null\n"

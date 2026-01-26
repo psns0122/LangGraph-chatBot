@@ -26,7 +26,7 @@ class SmallTalkNode:
 
         prompt = (
             "너는 사내 챗봇의 잡담 모드다.\n"
-            "친근하고 짧게 1~2문장으로 답해라.\n"
+            "친근하고 짧게 1~2문장으로 존댓말로 답해라.\n"
             "업무 정책/규정 질문으로 전환을 유도해도 좋다.\n\n"
             f"[최근 대화]\n{recent}\n\n"
             f"[사용자]\n{q}\n"
@@ -43,11 +43,11 @@ class SmallTalkNode:
             )
             text = (resp.text or "").strip()
             if not text:
-                return {"answerDraft": "안녕하세요! 가볍게 질문해줘도 좋아요. 규정/급여/출장 관련도 도와줄게."}
+                return {"answerDraft": "안녕하세요! 가볍게 질문해 주셔도 괜찮습니다. 규정/급여/출장 관련도 도와드릴게요."}
             return {"answerDraft": text}
         except genaiErrors.ClientError as e:
             logger.warning(f"[SmallTalkNode] ClientError: {e}")
         except Exception as e:
             logger.exception(f"[SmallTalkNode] unexpected: {e}")
 
-        return {"answerDraft": "안녕하세요! 가볍게 질문해줘도 좋아요. 규정/급여/출장 관련도 도와줄게."}
+        return {"answerDraft": "안녕하세요! 가볍게 질문해 주셔도 괜찮습니다. 규정/급여/출장 관련도 도와드릴게요."}
