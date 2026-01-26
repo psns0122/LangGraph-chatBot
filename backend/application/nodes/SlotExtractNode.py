@@ -77,7 +77,7 @@ def internalRegexFallback(q: str, baseSlots: Dict[str, Any]) -> Dict[str, Any]:
     if "세전" in q or "gross" in qLower:
         patch["askGross"] = True
 
-    if "출장" in (q or ""):
+    if any(k in (q or "") for k in ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]):
         trip = baseSlots.get("trip") if isinstance(baseSlots.get("trip"), dict) else {}
         trip = dict(trip or {})
         if not trip.get("location"):

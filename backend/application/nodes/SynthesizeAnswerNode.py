@@ -43,6 +43,7 @@ class SynthesizeAnswerNode:
 
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
+        history = state.get("history") or []
         context = (state.get("ragContext") or "").strip()
         sources = state.get("sources") or []
         srcMini = internalFormatSourcesMini(sources, limit=5)
@@ -55,8 +56,17 @@ class SynthesizeAnswerNode:
         annual: Optional[int] = payrollSlots.get("annualGrossWon")
         monthly: Optional[int] = payrollSlots.get("monthlyGrossWon")
         deductionHint = payrollSlots.get("monthlyDeductionHintWon")
-        askCombine = any(k in (q or "") for k in ["합산", "다음달", "실수령", "세후", "월급"])
-        askTripOnly = any(k in (q or "") for k in ["출장비", "출장 수당", "출장수당", "일비", "여비"])
+        tripKeywords = ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
+
+        def internalHasTripKeyword(text: str) -> bool:
+            return any(k in (text or "") for k in tripKeywords)
+
+        def internalHasRecentTripIntent() -> bool:
+            recent = history[-8:] if len(history) > 8 else history
+            return any(internalHasTripKeyword(item.get("content", "")) for item in recent)
+
+        askCombine = any(k in (q or "") for k in ["합산", "다음달", "실수령", "세후", "월급"]) or internalHasRecentTripIntent()
+        askTripOnly = any(k in (q or "") for k in ["출장비", "출장 수당", "출장수당", "일비", "여비", "사이트비"])
 
         def internalBuildPayrollSummary() -> List[str]:
             monthlyGross: Optional[int] = None

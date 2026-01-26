@@ -37,7 +37,10 @@ class GeneratePayrollStubNode:
         tripLocation = (trip or {}).get("location")
         tripDays = (trip or {}).get("days")
         tripNights = (trip or {}).get("nights")
-        hasTripIntent = any(k in (userQuestion or "") for k in ["출장", "출장비"])
+        tripIntent = bool(state.get("tripIntent"))
+        hasTripIntent = tripIntent or any(
+            k in (userQuestion or "") for k in ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
+        )
 
         if not monthlyGross:
             if trip or hasTripIntent:

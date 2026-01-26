@@ -76,7 +76,7 @@ def internalLooksLikePayroll(qLower: str) -> bool:
 
 
 def internalLooksLikeTrip(qLower: str) -> bool:
-    return any(k in qLower for k in ["출장", "출장비", "일비", "숙박비", "교통비"])
+    return any(k in qLower for k in ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"])
 
 
 def internalLooksLikePolicy(qLower: str) -> bool:
