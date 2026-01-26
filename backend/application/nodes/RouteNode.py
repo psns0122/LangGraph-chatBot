@@ -137,6 +137,9 @@ class RouteNode:
         if siteFeeIntent and not payrollIntent:
             return {"routeType": "RAG_ONLY"}
 
+        if tripIntent and not payrollIntent:
+            return {"routeType": "RAG_ONLY"}
+
         if policyIntent and not (payrollIntent or tripIntent):
             return {"routeType": "RAG_ONLY"}
 

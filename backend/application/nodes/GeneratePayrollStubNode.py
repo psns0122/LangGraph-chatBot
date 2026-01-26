@@ -45,7 +45,6 @@ class GeneratePayrollStubNode:
         qLower = (userQuestion or "").lower()
         hasTripIntent = tripIntent or looks_like_trip_intent(qLower) or looks_like_trip_detail(qLower)
 
-        defaultMonthDays = 30
         defaultBusinessDays = 22
 
         if not monthlyGross:
@@ -56,13 +55,6 @@ class GeneratePayrollStubNode:
                     lines.append(f"- 출장 지역: {tripLocation} (확인)")
                 else:
                     lines.append("- 출장 지역: (예: 구미)")
-
-                if isinstance(tripDays, (int, float)) or isinstance(tripNights, (int, float)):
-                    dayText = f"{int(tripDays)}일" if isinstance(tripDays, (int, float)) else "?일"
-                    nightText = f"{int(tripNights)}박" if isinstance(tripNights, (int, float)) else "?박"
-                    lines.append(f"- 출장 기간: {dayText} {nightText}")
-                else:
-                    lines.append(f"- 출장 기간: (없으면 기본값 {defaultMonthDays}일 기준 영업일로 계산)")
 
                 lines.append("")
                 lines.append("월급(세전/세후) 계산도 가능합니다. 연봉/월급을 알려주세요.")
@@ -78,11 +70,11 @@ class GeneratePayrollStubNode:
 
         if isinstance(deductionHint, (int, float)) and 0 < float(deductionHint) < 2_000_000:
             net = internalRoundWon(monthlyGross - float(deductionHint), 1000)
-            netLine = f"- 월 세후(추정): {internalFormatWon(net)}"
+            netLine = f"- 기존 월급 세후(추정): {internalFormatWon(net)}"
         else:
             netLow = internalRoundWon(monthlyGross * 0.88, 1000)
             netHigh = internalRoundWon(monthlyGross * 0.92, 1000)
-            netLine = f"- 월 세후(추정 범위): {internalFormatWon(netLow)} ~ {internalFormatWon(netHigh)}"
+            netLine = f"- 기존 월급 세후(추정 범위): {internalFormatWon(netLow)} ~ {internalFormatWon(netHigh)}"
 
         lines = []
         lines.append("급여(추정) 계산 결과입니다.")
@@ -92,10 +84,10 @@ class GeneratePayrollStubNode:
         else:
             lines.append("- 기준: (월급 기준으로 계산)")
 
-        lines.append(f"- 월 세전(추정): {internalFormatWon(monthlyGrossR)}")
+        lines.append(f"- 기존 월급 세전(추정): {internalFormatWon(monthlyGrossR)}")
 
         if askGross and not askNet:
-            lines.append(netLine.replace("월 세후", "월 세후(참고)"))
+            lines.append(netLine.replace("세후", "세후(참고)", 1))
         else:
             lines.append(netLine)
 
@@ -137,7 +129,12 @@ class GeneratePayrollStubNode:
                         f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayCount}영업일(30일 기준) = {internalFormatWon(int(tripTotal))}"
                     )
                     grossCombined = internalRoundWon(monthlyGross + tripTotal, 1000)
-                    lines.append(f"- 출장수당 합산 월 세전(추정): {internalFormatWon(grossCombined)}")
+                    lines.append(f"- 출장 월급 세전(추정): {internalFormatWon(grossCombined)}")
+                    netCombinedLow = internalRoundWon(grossCombined * 0.88, 1000)
+                    netCombinedHigh = internalRoundWon(grossCombined * 0.92, 1000)
+                    lines.append(
+                        f"- 출장 월급 세후(추정 범위): {internalFormatWon(netCombinedLow)} ~ {internalFormatWon(netCombinedHigh)}"
+                    )
                 else:
                     lines.append(
                         f"- 계산 방식: {tripLocation} 기준 일비 × {dayCount}영업일(30일 기준)"
