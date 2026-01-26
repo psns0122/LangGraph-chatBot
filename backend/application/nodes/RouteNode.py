@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import os
 from typing import Dict, List, Optional, Any
 
@@ -107,6 +108,7 @@ class RouteNode:
 
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
+        history = state.get("history") or []
         qLower = normalize_text(q)
         sessionVars = state.get("sessionVars") or {}
         activeMode = str(sessionVars.get("activeMode", "")).strip()
@@ -116,6 +118,20 @@ class RouteNode:
         policyIntent = looks_like_policy_intent(qLower)
         tripDetails = looks_like_trip_detail(qLower)
         chatIntent = looks_like_chat(qLower)
+
+        def internalIsNumericSalaryReply(question: str, historyItems: List[Dict[str, str]]) -> bool:
+            if not question or not re.fullmatch(r"\D*(\d[\d,]*)\s*(천만원|만원|원)?\D*", question.strip()):
+                return False
+            for item in reversed(historyItems[-6:]):
+                if str(item.get("role") or "") != "assistant":
+                    continue
+                content = str(item.get("content") or "")
+                if "연봉" in content or "월급" in content or "급여" in content:
+                    return True
+            return False
+
+        if internalIsNumericSalaryReply(q, history):
+            payrollIntent = True
 
         # 1) Sticky: PAYROLL 모드면 급여/출장 의도가 있을 때만 유지
         if activeMode == "PAYROLL":
