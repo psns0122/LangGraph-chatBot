@@ -141,6 +141,10 @@ class RouteNode:
                 return {"routeType": "CHAT_ONLY"}
             if tripIntent and not payrollIntent and not tripDetails:
                 return {"routeType": "RAG_ONLY"}
+            if not (payrollIntent or tripIntent or tripDetails):
+                classified = self.internalClassifyFallback(q)
+                if classified:
+                    return {"routeType": classified}
             if payrollIntent or tripIntent or tripDetails:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
                 if not lastRoute.startswith("PAYROLL"):
@@ -164,6 +168,8 @@ class RouteNode:
             return {"routeType": "PAYROLL_ONLY", "tripIntent": tripIntent}
 
         if lastRouteType == "RAG_ONLY" and not (payrollIntent or tripIntent or tripDetails):
+            if chatIntent:
+                return {"routeType": "CHAT_ONLY"}
             return {"routeType": "RAG_ONLY"}
 
         if chatIntent:

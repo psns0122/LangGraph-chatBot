@@ -1,6 +1,7 @@
 import os
 import logging
-from typing import Dict
+import re
+from typing import Dict, Optional
 
 from google import genai
 from google.genai import types
@@ -9,6 +10,71 @@ from google.genai import errors as genaiErrors
 from application.graph.GraphState import GraphState
 
 logger = logging.getLogger("SmallTalkNode")
+
+WORDCHAIN_KEYWORDS = ["끝말잇기", "끝말", "끝말잇기해", "끝말 잇기"]
+WORDCHAIN_WORDS = [
+    "기차",
+    "차표",
+    "표정",
+    "정답",
+    "답장",
+    "장미",
+    "미소",
+    "소금",
+    "금빛",
+    "빛깔",
+    "깔끔",
+    "끔찍",
+    "찍기",
+    "기린",
+    "린스",
+    "스위치",
+    "치약",
+    "약속",
+    "속담",
+    "담요",
+    "요정",
+    "정리",
+    "리본",
+    "본능",
+    "능력",
+    "이불",
+    "사자",
+    "자전거",
+    "거울",
+    "울림",
+    "림프",
+    "프린트",
+    "트럼펫",
+    "펫병",
+]
+
+
+def internalLastHangulWord(text: str) -> Optional[str]:
+    words = re.findall(r"[가-힣]+", text or "")
+    if not words:
+        return None
+    return words[-1]
+
+
+def internalIsWordChainRequest(q: str, history: list[dict]) -> bool:
+    if any(k in (q or "") for k in WORDCHAIN_KEYWORDS):
+        return True
+    for item in reversed(history[-6:]):
+        content = str(item.get("content") or "")
+        if any(k in content for k in WORDCHAIN_KEYWORDS):
+            return True
+    return False
+
+
+def internalPickWordChainResponse(lastWord: Optional[str]) -> Optional[str]:
+    if not lastWord:
+        return None
+    lastChar = lastWord[-1]
+    for candidate in WORDCHAIN_WORDS:
+        if candidate.startswith(lastChar) and candidate != lastWord:
+            return candidate
+    return None
 
 
 class SmallTalkNode:
@@ -23,6 +89,16 @@ class SmallTalkNode:
         q = state.get("userQuestion", "")
         history = state.get("history") or []
         recent = history[-6:] if len(history) > 6 else history
+        isWordChain = internalIsWordChainRequest(q, history)
+        lastWord = internalLastHangulWord(q)
+
+        if isWordChain:
+            if not lastWord or any(k in (q or "") for k in WORDCHAIN_KEYWORDS):
+                return {"answerDraft": "좋아요! 끝말잇기 시작해볼게요. 제가 먼저 할게요: 기차"}
+            nextWord = internalPickWordChainResponse(lastWord)
+            if nextWord:
+                return {"answerDraft": f"{nextWord}"}
+            return {"answerDraft": f"'{lastWord[-1]}'로 시작하는 단어가 바로 떠오르지 않네요. 다른 단어로 이어주실래요?"}
 
         prompt = (
             "너는 사내 챗봇의 잡담 모드다.\n"
