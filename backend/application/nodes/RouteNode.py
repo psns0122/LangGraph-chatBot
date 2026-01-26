@@ -164,6 +164,8 @@ class RouteNode:
             return {"routeType": "PAYROLL_ONLY", "tripIntent": tripIntent}
 
         if lastRouteType == "RAG_ONLY" and not (payrollIntent or tripIntent or tripDetails):
+            if chatIntent:
+                return {"routeType": "CHAT_ONLY"}
             return {"routeType": "RAG_ONLY"}
 
         if chatIntent:
