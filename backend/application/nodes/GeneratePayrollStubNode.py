@@ -1,3 +1,4 @@
+import re
 from typing import Dict, Any, Optional
 
 from application.graph.GraphState import GraphState
@@ -17,6 +18,7 @@ def internalRoundWon(n: float, unit: int = 1000) -> int:
 class GeneratePayrollStubNode:
     def run(self, state: GraphState) -> Dict:
         slots: Dict[str, Any] = state.get("payrollSlots") or {}
+        history = state.get("history") or []
         routeType = state.get("routeType", "RAG_ONLY")
         userQuestion = state.get("userQuestion", "")
 
@@ -85,7 +87,7 @@ class GeneratePayrollStubNode:
             netLine = f"- 월 세후(추정 범위): {internalFormatWon(netLow)} ~ {internalFormatWon(netHigh)}"
 
         lines = []
-        lines.append("급여(추정) 계산 결과입니다. (정확 계산은 공제조건이 필요합니다.)")
+        lines.append("급여(추정) 계산 결과입니다.")
         lines.append("")
         if isinstance(annual, (int, float)) and annual and annual > 5_000_000:
             lines.append(f"- 기준: 연봉 {internalFormatWon(int(annual))}")
@@ -113,9 +115,29 @@ class GeneratePayrollStubNode:
                     dayCount = int(tripNights) + 1
                 else:
                     dayCount = defaultBusinessDays
-                if isinstance(tripDailyRate, (int, float)) and tripDailyRate > 0:
-                    tripDailyRateR = internalRoundWon(float(tripDailyRate), 1000)
+                def internalExtractTripRate(text: str) -> Optional[int]:
+                    if not text:
+                        return None
+                    m = re.search(r"(출장\s*수당|사이트비)[^\d]*(\d[\d,]*)\s*원", text)
+                    if not m:
+                        return None
+                    return int(m.group(2).replace(",", ""))
+
+                extractedDailyRate: Optional[int] = None
+                if not (isinstance(tripDailyRate, (int, float)) and tripDailyRate > 0):
+                    for entry in reversed(history[-8:]):
+                        content = str(entry.get("content") or entry.get("answerDraft") or entry.get("answer") or "")
+                        extractedDailyRate = internalExtractTripRate(content)
+                        if extractedDailyRate:
+                            break
+
+                effectiveDailyRate = tripDailyRate if isinstance(tripDailyRate, (int, float)) and tripDailyRate > 0 else extractedDailyRate
+
+                if isinstance(effectiveDailyRate, (int, float)) and effectiveDailyRate > 0:
+                    tripDailyRateR = internalRoundWon(float(effectiveDailyRate), 1000)
                     tripTotal = internalRoundWon(tripDailyRateR * dayCount, 1000)
+                    if extractedDailyRate and not tripDailyRate:
+                        lines.append(f"- 일비 기준: 이전에 안내된 출장 수당 {internalFormatWon(int(tripDailyRateR))}")
                     lines.append(
                         f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayCount}영업일(30일 기준) = {internalFormatWon(int(tripTotal))}"
                     )
