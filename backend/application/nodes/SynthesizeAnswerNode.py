@@ -1,13 +1,10 @@
 import os
 import time
 import logging
-import re
 from pathlib import Path
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List
 
 from application.graph.GraphState import GraphState
-from application.nodes.GeneratePayrollStubNode import internalFormatWon, internalRoundWon
-
 from google import genai
 from google.genai import types
 from google.genai import errors as genaiErrors
@@ -43,137 +40,9 @@ class SynthesizeAnswerNode:
 
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
-        history = state.get("history") or []
         context = (state.get("ragContext") or "").strip()
         sources = state.get("sources") or []
         srcMini = internalFormatSourcesMini(sources, limit=5)
-        payrollSlots = state.get("payrollSlots") or {}
-        tripIntent = bool(state.get("tripIntent")) or bool(payrollSlots.get("trip"))
-        trip = payrollSlots.get("trip") if isinstance(payrollSlots.get("trip"), dict) else {}
-        tripLocation = (trip or {}).get("location")
-        tripDays = (trip or {}).get("days")
-        tripNights = (trip or {}).get("nights")
-        annual: Optional[int] = payrollSlots.get("annualGrossWon")
-        monthly: Optional[int] = payrollSlots.get("monthlyGrossWon")
-        deductionHint = payrollSlots.get("monthlyDeductionHintWon")
-        tripKeywords = ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
-
-        def internalHasTripKeyword(text: str) -> bool:
-            return any(k in (text or "") for k in tripKeywords)
-
-        def internalHasRecentTripIntent() -> bool:
-            recent = history[-8:] if len(history) > 8 else history
-            return any(internalHasTripKeyword(item.get("content", "")) for item in recent)
-
-        askCombine = any(k in (q or "") for k in ["합산", "다음달", "실수령", "세후", "월급"]) or internalHasRecentTripIntent()
-        askTripOnly = any(k in (q or "") for k in ["출장비", "출장 수당", "출장수당", "일비", "여비", "사이트비"])
-
-        def internalBuildPayrollSummary() -> List[str]:
-            monthlyGross: Optional[int] = None
-            if isinstance(monthly, (int, float)) and monthly and monthly > 50_000:
-                monthlyGross = int(monthly)
-            elif isinstance(annual, (int, float)) and annual and annual > 5_000_000:
-                monthlyGross = int(round(float(annual) / 12.0))
-
-            if not monthlyGross:
-                return []
-
-            monthlyGrossR = internalRoundWon(monthlyGross, 1000)
-            if isinstance(deductionHint, (int, float)) and 0 < float(deductionHint) < 2_000_000:
-                net = internalRoundWon(monthlyGross - float(deductionHint), 1000)
-                netLine = f"- 월 세후(추정): {internalFormatWon(net)}  (월 공제액 약 {internalFormatWon(int(deductionHint))} 가정)"
-            else:
-                netLow = internalRoundWon(monthlyGross * 0.88, 1000)
-                netHigh = internalRoundWon(monthlyGross * 0.92, 1000)
-                netLine = f"- 월 세후(추정 범위): {internalFormatWon(netLow)} ~ {internalFormatWon(netHigh)}"
-
-            lines = ["급여(추정) 계산 결과야. (정확 계산은 공제조건 필요)"]
-            if isinstance(annual, (int, float)) and annual and annual > 5_000_000:
-                lines.append(f"- 기준: 연봉 {internalFormatWon(int(annual))}")
-            else:
-                lines.append("- 기준: (월급 기준으로 계산)")
-            lines.append(f"- 월 세전(추정): {internalFormatWon(monthlyGrossR)}")
-            lines.append(netLine)
-            return lines
-
-        def internalBuildTripFollowup() -> List[str]:
-            if not tripIntent:
-                return []
-
-            needsTripInfo = not tripLocation or not (isinstance(tripDays, (int, float)) or isinstance(tripNights, (int, float)))
-            needsPayroll = not (
-                isinstance(monthly, (int, float)) and monthly and monthly > 50_000
-            ) and not (
-                isinstance(annual, (int, float)) and annual and annual > 5_000_000
-            )
-
-            if not (askCombine or not needsPayroll):
-                return []
-
-            if not (needsTripInfo or needsPayroll):
-                return []
-
-            lines: List[str] = ["추가로 알려주면 출장비 합산이나 다음달 실수령액 계산을 이어갈게."]
-            if not tripLocation:
-                lines.append("- 출장 지역 (예: 구미)")
-            if not (isinstance(tripDays, (int, float)) or isinstance(tripNights, (int, float))):
-                lines.append("- 출장 기간 (예: 3박 4일)")
-            if needsPayroll:
-                lines.append("- 연봉/월급(세전)")
-                lines.append("- 월 공제액 힌트(대략)")
-            return lines
-
-        def internalParseTripRate() -> Optional[int]:
-            if not (context and tripLocation):
-                return None
-
-            escaped = re.escape(str(tripLocation))
-            patterns = [
-                rf"{escaped}[^\n]*?정상[^\d]*?(\d[\d,]{2,})\s*원",
-                rf"{escaped}[^\n]*?출장[^\d]*?(\d[\d,]{2,})\s*원",
-                rf"{escaped}[^\n]*?(\d[\d,]{2,})\s*원",
-            ]
-            for pat in patterns:
-                m = re.search(pat, context)
-                if m:
-                    return int(m.group(1).replace(",", ""))
-            return None
-
-        def internalBuildTripAndPayrollSummary() -> List[str]:
-            if not tripIntent:
-                return []
-            if not (tripLocation and isinstance(tripDays, (int, float))):
-                return []
-
-            rate = internalParseTripRate()
-            if not rate:
-                return []
-
-            days = int(tripDays)
-            totalTrip = rate * days
-            lines = [f"출장수당(추정): {internalFormatWon(rate)} × {days}일 = {internalFormatWon(totalTrip)}"]
-
-            payrollSummary = internalBuildPayrollSummary()
-            if payrollSummary:
-                monthlyGross: Optional[int] = None
-                if isinstance(monthly, (int, float)) and monthly and monthly > 50_000:
-                    monthlyGross = int(monthly)
-                elif isinstance(annual, (int, float)) and annual and annual > 5_000_000:
-                    monthlyGross = int(round(float(annual) / 12.0))
-
-                if monthlyGross:
-                    grossCombined = internalRoundWon(monthlyGross + totalTrip, 1000)
-                    lines.append(f"- 출장수당 합산 월 세전(추정): {internalFormatWon(grossCombined)}")
-
-                    if isinstance(deductionHint, (int, float)) and 0 < float(deductionHint) < 2_000_000:
-                        net = internalRoundWon(monthlyGross - float(deductionHint) + totalTrip, 1000)
-                        lines.append(f"- 출장수당 합산 월 세후(추정): {internalFormatWon(net)}")
-                    else:
-                        netLow = internalRoundWon((monthlyGross * 0.88) + totalTrip, 1000)
-                        netHigh = internalRoundWon((monthlyGross * 0.92) + totalTrip, 1000)
-                        lines.append(f"- 출장수당 합산 월 세후(추정 범위): {internalFormatWon(netLow)} ~ {internalFormatWon(netHigh)}")
-
-            return lines
 
         def internalBuildFallbackDraft(prefix: str) -> str:
             if not context:
@@ -225,25 +94,6 @@ class SynthesizeAnswerNode:
                 text = (resp.text or "").strip()
                 if not text:
                     return {"answerDraft": internalBuildFallbackDraft("답변 생성에 실패해서 근거만 제공됩니다."), "synthesizeFailed": True}
-
-                extraBlocks: List[str] = []
-                tripAndPayrollSummary = internalBuildTripAndPayrollSummary()
-                if tripAndPayrollSummary:
-                    extraBlocks.append("\n".join(tripAndPayrollSummary))
-
-                payrollSummary = internalBuildPayrollSummary()
-                if payrollSummary and not tripAndPayrollSummary:
-                    extraBlocks.append("\n".join(payrollSummary))
-
-                tripFollowup = internalBuildTripFollowup()
-                if tripFollowup:
-                    extraBlocks.append("\n".join(tripFollowup))
-
-                if askTripOnly and not (annual or monthly):
-                    extraBlocks.append("연봉/월급을 알려주면 출장비 합산 월급도 계산해줄게.")
-
-                if extraBlocks:
-                    text = f"{text}\n\n" + "\n\n".join(extraBlocks)
 
                 # ⚠️ 근거를 여기서 “또” 붙이면 중복되기 쉬움 → LLM이 이미 '근거:'를 쓰게 했으니, 여기서는 추가로 붙이지 않음
                 return {"answerDraft": text, "synthesizeFailed": False}

@@ -9,18 +9,19 @@ from google.genai import types
 from google.genai import errors as genaiErrors
 
 from application.graph.GraphState import GraphState
+from application.nodes.intent_utils import (
+    normalize_text,
+    looks_like_chat,
+    looks_like_payroll_intent,
+    looks_like_policy_intent,
+    looks_like_trip_detail,
+    looks_like_trip_intent,
+)
 from infrastructure.catalog.DocCatalog import DocCatalog, DocCard
 
 logger = logging.getLogger("RouteNode")
 
 internalRouteCardsCache: Optional[List[DocCard]] = None
-
-
-def internalNormalizeText(text: str) -> str:
-    normalized = (text or "").strip().lower()
-    normalized = normalized.replace("우러급", "월급")
-    normalized = normalized.replace("우월급", "월급")
-    return normalized
 
 
 def internalGetList(hints: Dict[str, Any], key: str) -> List[str]:
@@ -55,44 +56,6 @@ def internalScore(qLower: str, chooseWhen: List[str], avoidWhen: List[str]) -> i
         if w and w.lower() in qLower:
             score -= 2
     return score
-
-
-def internalLooksLikePayroll(qLower: str) -> bool:
-    return any(
-        k in qLower
-        for k in [
-            "연봉",
-            "월급",
-            "급여",
-            "세전",
-            "세후",
-            "실수령",
-            "공제",
-            "국민연금",
-            "건보",
-            "보험",
-        ]
-    )
-
-
-TRIP_KEYWORDS = ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
-
-
-def internalLooksLikeTrip(qLower: str) -> bool:
-    return any(k in qLower for k in TRIP_KEYWORDS)
-
-
-def internalHasRecentTripIntent(history: List[Dict[str, str]]) -> bool:
-    recent = history[-8:] if len(history) > 8 else history
-    for item in recent:
-        content = str(item.get("content") or "").lower()
-        if any(k in content for k in TRIP_KEYWORDS):
-            return True
-    return False
-
-
-def internalLooksLikePolicy(qLower: str) -> bool:
-    return any(k in qLower for k in ["취업규칙", "보안", "교육", "복리후생", "규정", "매뉴얼"])
 
 
 class RouteNode:
@@ -144,33 +107,50 @@ class RouteNode:
 
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
-        qLower = internalNormalizeText(q)
-        history = state.get("history") or []
+        qLower = normalize_text(q)
         sessionVars = state.get("sessionVars") or {}
         activeMode = str(sessionVars.get("activeMode", "")).strip()
-        recentTripIntent = internalHasRecentTripIntent(history)
-        tripIntent = internalLooksLikeTrip(qLower) or recentTripIntent
-        payrollIntent = internalLooksLikePayroll(qLower)
-        policyIntent = internalLooksLikePolicy(qLower)
+        lastRouteType = str(sessionVars.get("lastRouteType") or "").strip()
+        tripIntent = looks_like_trip_intent(qLower)
+        payrollIntent = looks_like_payroll_intent(qLower)
+        policyIntent = looks_like_policy_intent(qLower)
+        tripDetails = looks_like_trip_detail(qLower)
+        chatIntent = looks_like_chat(qLower)
 
-        # 1) Sticky: PAYROLL 모드면 명확한 이탈이 아닌 한 유지
+        # 1) Sticky: PAYROLL 모드면 급여/출장 의도가 있을 때만 유지
         if activeMode == "PAYROLL":
-            if policyIntent or (tripIntent and (not payrollIntent or recentTripIntent)):
-                pass
-            else:
+            if policyIntent:
+                return {"routeType": "RAG_ONLY"}
+            if chatIntent and not (payrollIntent or tripIntent or tripDetails):
+                return {"routeType": "CHAT_ONLY"}
+            if payrollIntent or tripIntent or tripDetails:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
                 if not lastRoute.startswith("PAYROLL"):
                     lastRoute = "PAYROLL_ONLY"
                 logger.info(f"[RouteNode] sticky PAYROLL -> {lastRoute}")
+                if tripIntent:
+                    return {"routeType": lastRoute, "tripIntent": True}
                 return {"routeType": lastRoute}
 
-        if not (payrollIntent or policyIntent or tripIntent):
+        if policyIntent and not (payrollIntent or tripIntent):
+            return {"routeType": "RAG_ONLY"}
+
+        if payrollIntent or tripIntent or tripDetails:
+            return {"routeType": "PAYROLL_ONLY", "tripIntent": tripIntent}
+
+        if chatIntent:
+            return {"routeType": "CHAT_ONLY"}
+
+        if lastRouteType == "RAG_ONLY" and not (payrollIntent or tripIntent or tripDetails):
+            return {"routeType": "RAG_ONLY"}
+
+        if not (payrollIntent or policyIntent or tripIntent or tripDetails):
             classified = self.internalClassifyFallback(q)
             if classified == "CHAT_ONLY":
                 return {"routeType": "CHAT_ONLY"}
 
         if tripIntent and not policyIntent:
-            return {"routeType": "RAG_ONLY", "tripIntent": True}
+            return {"routeType": "PAYROLL_ONLY", "tripIntent": True}
 
         # 2) 아니면 기존 라우팅 카드 점수 기반
         routeCards = internalLoadRouteCards()

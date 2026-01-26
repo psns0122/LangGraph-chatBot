@@ -1,6 +1,7 @@
 from typing import Dict, Any, Optional
 
 from application.graph.GraphState import GraphState
+from application.nodes.intent_utils import looks_like_trip_detail, looks_like_trip_intent
 
 
 def internalFormatWon(n: int) -> str:
@@ -37,15 +38,18 @@ class GeneratePayrollStubNode:
         tripLocation = (trip or {}).get("location")
         tripDays = (trip or {}).get("days")
         tripNights = (trip or {}).get("nights")
+        tripDailyRate = slots.get("tripDailyRateWon")
         tripIntent = bool(state.get("tripIntent"))
-        hasTripIntent = tripIntent or any(
-            k in (userQuestion or "") for k in ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
-        )
+        qLower = (userQuestion or "").lower()
+        hasTripIntent = tripIntent or looks_like_trip_intent(qLower) or looks_like_trip_detail(qLower)
+
+        defaultMonthDays = 30
+        defaultBusinessDays = 22
 
         if not monthlyGross:
             if trip or hasTripIntent:
                 lines = []
-                lines.append("출장비 계산을 하려면 규정(일비/숙박비/교통비)과 출장 정보가 필요해.")
+                lines.append("출장비 계산을 하려면 출장 정보와 일비 기준이 필요합니다.")
                 if tripLocation:
                     lines.append(f"- 출장 지역: {tripLocation} (확인)")
                 else:
@@ -56,18 +60,17 @@ class GeneratePayrollStubNode:
                     nightText = f"{int(tripNights)}박" if isinstance(tripNights, (int, float)) else "?박"
                     lines.append(f"- 출장 기간: {dayText} {nightText}")
                 else:
-                    lines.append("- 출장 기간: ?일 ?박")
+                    lines.append(f"- 출장 기간: (없으면 기본값 {defaultMonthDays}일 기준 영업일로 계산)")
 
-                lines.append("- 직급/등급/숙박 기준: ?")
-                lines.append("- 교통비 포함 여부: ?")
+                lines.append("- 일비 기준 금액(예: 7만원)")
                 lines.append("")
-                lines.append("월급(세전/세후) 계산도 가능해. 연봉/월급과 공제액 힌트를 알려주면 더 정확해져.")
+                lines.append("월급(세전/세후) 계산도 가능합니다. 연봉/월급과 공제액 힌트를 알려주시면 더 정확합니다.")
                 return {"answerDraft": "\n".join(lines), "payrollSlots": slots}
 
             draft = (
-                "월급(세전/세후)을 계산하려면 기준 금액이 필요해.\n"
+                "월급(세전/세후)을 계산하려면 기준 금액이 필요합니다.\n"
                 "- 예: '연봉 3550만원', '월급 300만원'\n"
-                "세후를 원하면 대략 공제액(4대보험+세금) 힌트가 있으면 더 정확해져."
+                "세후 추정을 원하시면 대략 공제액(4대보험+세금) 힌트가 있으면 더 정확합니다."
             )
             return {"answerDraft": draft, "payrollSlots": slots}
 
@@ -82,7 +85,7 @@ class GeneratePayrollStubNode:
             netLine = f"- 월 세후(추정 범위): {internalFormatWon(netLow)} ~ {internalFormatWon(netHigh)}"
 
         lines = []
-        lines.append("급여(추정) 계산 결과야. (정확 계산은 공제조건 필요)")
+        lines.append("급여(추정) 계산 결과입니다. (정확 계산은 공제조건이 필요합니다.)")
         lines.append("")
         if isinstance(annual, (int, float)) and annual and annual > 5_000_000:
             lines.append(f"- 기준: 연봉 {internalFormatWon(int(annual))}")
@@ -101,20 +104,27 @@ class GeneratePayrollStubNode:
 
         if routeType == "PAYROLL_TRIP" or trip or hasTripIntent:
             lines.append("")
-            lines.append("출장비 계산을 하려면 규정(일비/숙박비/교통비)과 출장 정보가 필요해.")
-            if tripLocation:
-                lines.append(f"- 출장 지역: {tripLocation} (확인)")
+            if not tripLocation:
+                lines.append("출장비 계산을 위해 출장 지역을 알려주세요. (예: 구미)")
             else:
-                lines.append("- 출장 지역: (예: 구미)")
-
-            if isinstance(tripDays, (int, float)) or isinstance(tripNights, (int, float)):
-                dayText = f"{int(tripDays)}일" if isinstance(tripDays, (int, float)) else "?일"
-                nightText = f"{int(tripNights)}박" if isinstance(tripNights, (int, float)) else "?박"
-                lines.append(f"- 출장 기간: {dayText} {nightText}")
-            else:
-                lines.append("- 출장 기간: ?일 ?박")
-
-            lines.append("- 직급/등급/숙박 기준: ?")
-            lines.append("- 교통비 포함 여부: ?")
+                if isinstance(tripDays, (int, float)):
+                    dayCount = int(tripDays)
+                elif isinstance(tripNights, (int, float)):
+                    dayCount = int(tripNights) + 1
+                else:
+                    dayCount = defaultBusinessDays
+                if isinstance(tripDailyRate, (int, float)) and tripDailyRate > 0:
+                    tripDailyRateR = internalRoundWon(float(tripDailyRate), 1000)
+                    tripTotal = internalRoundWon(tripDailyRateR * dayCount, 1000)
+                    lines.append(
+                        f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayCount}영업일(30일 기준) = {internalFormatWon(int(tripTotal))}"
+                    )
+                    grossCombined = internalRoundWon(monthlyGross + tripTotal, 1000)
+                    lines.append(f"- 출장수당 합산 월 세전(추정): {internalFormatWon(grossCombined)}")
+                else:
+                    lines.append(
+                        f"- 계산 방식: {tripLocation} 기준 일비 × {dayCount}영업일(30일 기준)"
+                    )
+                    lines.append("- 일비 기준 금액을 알려주시면 바로 계산해 드립니다.")
 
         return {"answerDraft": "\n".join(lines), "payrollSlots": slots}

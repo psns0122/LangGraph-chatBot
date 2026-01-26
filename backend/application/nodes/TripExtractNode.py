@@ -2,13 +2,11 @@ from typing import Dict, Any, List
 
 from application.graph.GraphState import GraphState
 from application.nodes.SlotExtractNode import internalRegexFallback
-
-
-TRIP_KEYWORDS = ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
+from application.nodes.intent_utils import looks_like_trip_intent
 
 
 def internalHasTripKeyword(text: str) -> bool:
-    return any(k in (text or "") for k in TRIP_KEYWORDS)
+    return looks_like_trip_intent(text)
 
 
 def internalHasRecentTripIntent(history: List[Dict[str, str]]) -> bool:
