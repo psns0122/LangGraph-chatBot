@@ -110,6 +110,7 @@ class RouteNode:
         qLower = normalize_text(q)
         sessionVars = state.get("sessionVars") or {}
         activeMode = str(sessionVars.get("activeMode", "")).strip()
+        lastRouteType = str(sessionVars.get("lastRouteType") or "").strip()
         tripIntent = looks_like_trip_intent(qLower)
         payrollIntent = looks_like_payroll_intent(qLower)
         policyIntent = looks_like_policy_intent(qLower)
@@ -135,6 +136,9 @@ class RouteNode:
 
         if chatIntent:
             return {"routeType": "CHAT_ONLY"}
+
+        if lastRouteType == "RAG_ONLY" and not (payrollIntent or tripIntent or tripDetails):
+            return {"routeType": "RAG_ONLY"}
 
         if not (payrollIntent or policyIntent or tripIntent or tripDetails):
             classified = self.internalClassifyFallback(q)
