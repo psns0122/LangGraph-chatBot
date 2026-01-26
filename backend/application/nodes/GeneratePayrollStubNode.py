@@ -1,8 +1,28 @@
 import re
-from typing import Dict, Any, Optional
+from typing import Dict, Any, Optional, Iterable
 
 from application.graph.GraphState import GraphState
 from application.nodes.intent_utils import looks_like_trip_detail, looks_like_trip_intent
+from infrastructure.AppContainer import appContainer
+
+
+def internalExtractTripRates(texts: Iterable[str]) -> list[int]:
+    rates: list[int] = []
+    for text in texts:
+        if not text:
+            continue
+        for match in re.finditer(r"(출장\s*수당|일비|사이트비)[^\d]{0,20}(\d[\d,]*)\s*원", text):
+            try:
+                rates.append(int(match.group(2).replace(",", "")))
+            except ValueError:
+                continue
+    return rates
+
+
+def internalPickTripRate(rates: list[int]) -> Optional[int]:
+    if not rates:
+        return None
+    return max(rates)
 
 
 def internalFormatWon(n: int) -> str:
@@ -38,8 +58,6 @@ class GeneratePayrollStubNode:
 
         trip = slots.get("trip") if isinstance(slots.get("trip"), dict) else {}
         tripLocation = (trip or {}).get("location")
-        tripDays = (trip or {}).get("days")
-        tripNights = (trip or {}).get("nights")
         tripDailyRate = slots.get("tripDailyRateWon")
         tripIntent = bool(state.get("tripIntent"))
         qLower = (userQuestion or "").lower()
@@ -96,16 +114,14 @@ class GeneratePayrollStubNode:
             if not tripLocation:
                 lines.append("출장비 계산을 위해 출장 지역을 알려주세요. (예: 구미)")
             else:
-                if isinstance(tripDays, (int, float)):
-                    dayCount = int(tripDays)
-                elif isinstance(tripNights, (int, float)):
-                    dayCount = int(tripNights) + 1
-                else:
-                    dayCount = defaultBusinessDays
-                def internalExtractTripRate(text: str) -> Optional[int]:
+                dayCount = defaultBusinessDays
+                dayLabel = "22일 (30일 기준)"
+                def internalExtractTripRate(text: str, location: Optional[str]) -> Optional[int]:
                     if not text:
                         return None
-                    m = re.search(r"(출장\s*수당|사이트비)[^\d]*(\d[\d,]*)\s*원", text)
+                    if location and location not in text:
+                        return None
+                    m = re.search(r"(출장\s*수당|사이트비)[^\d]{0,12}(\d[\d,]*)\s*원", text)
                     if not m:
                         return None
                     return int(m.group(2).replace(",", ""))
@@ -114,19 +130,42 @@ class GeneratePayrollStubNode:
                 if not (isinstance(tripDailyRate, (int, float)) and tripDailyRate > 0):
                     for entry in reversed(history[-8:]):
                         content = str(entry.get("content") or entry.get("answerDraft") or entry.get("answer") or "")
-                        extractedDailyRate = internalExtractTripRate(content)
+                        extractedDailyRate = internalExtractTripRate(content, tripLocation)
                         if extractedDailyRate:
                             break
 
-                effectiveDailyRate = tripDailyRate if isinstance(tripDailyRate, (int, float)) and tripDailyRate > 0 else extractedDailyRate
+                ragExtractedRate: Optional[int] = None
+                ragSources: list[dict] = []
+                if not extractedDailyRate:
+                    try:
+                        ragClient = appContainer.getRagClient()
+                        query = f"{tripLocation} 출장 수당 일비"
+                        ragContext, ragSources = ragClient.retrieve(query, k=5)
+                        ragRates = internalExtractTripRates([ragContext])
+                        ragExtractedRate = internalPickTripRate(ragRates)
+                    except Exception:
+                        ragExtractedRate = None
+
+                effectiveDailyRate = tripDailyRate if isinstance(tripDailyRate, (int, float)) and tripDailyRate > 0 else (extractedDailyRate or ragExtractedRate)
 
                 if isinstance(effectiveDailyRate, (int, float)) and effectiveDailyRate > 0:
                     tripDailyRateR = internalRoundWon(float(effectiveDailyRate), 1000)
                     tripTotal = internalRoundWon(tripDailyRateR * dayCount, 1000)
                     if extractedDailyRate and not tripDailyRate:
                         lines.append(f"- 일비 기준: 이전에 안내된 출장 수당 {internalFormatWon(int(tripDailyRateR))}")
+                    if ragExtractedRate and not tripDailyRate and not extractedDailyRate:
+                        sourceNote = ""
+                        if ragSources:
+                            src = ragSources[0]
+                            srcName = str(src.get("source") or "").split("/")[-1]
+                            page = src.get("page")
+                            if srcName and page is not None:
+                                sourceNote = f" ({srcName} p.{page})"
+                            elif srcName:
+                                sourceNote = f" ({srcName})"
+                        lines.append(f"- 일비 기준: 문서에서 확인된 출장 수당 {internalFormatWon(int(tripDailyRateR))}{sourceNote}")
                     lines.append(
-                        f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayCount}영업일(30일 기준) = {internalFormatWon(int(tripTotal))}"
+                        f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayLabel} = {internalFormatWon(int(tripTotal))}"
                     )
                     grossCombined = internalRoundWon(monthlyGross + tripTotal, 1000)
                     lines.append(f"- 출장 월급 세전(추정): {internalFormatWon(grossCombined)}")
@@ -136,8 +175,16 @@ class GeneratePayrollStubNode:
                         f"- 출장 월급 세후(추정 범위): {internalFormatWon(netCombinedLow)} ~ {internalFormatWon(netCombinedHigh)}"
                     )
                 else:
+                    tripDailyRateR = 0
+                    tripTotal = 0
+                    lines.append("- 일비 정보가 없어 0원으로 계산했습니다. 필요 시 일비를 알려주세요.")
+                    lines.append(f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayLabel} = {internalFormatWon(int(tripTotal))}")
+                    grossCombined = internalRoundWon(monthlyGross + tripTotal, 1000)
+                    lines.append(f"- 출장 월급 세전(추정): {internalFormatWon(grossCombined)}")
+                    netCombinedLow = internalRoundWon(grossCombined * 0.88, 1000)
+                    netCombinedHigh = internalRoundWon(grossCombined * 0.92, 1000)
                     lines.append(
-                        f"- 계산 방식: {tripLocation} 기준 일비 × {dayCount}영업일(30일 기준)"
+                        f"- 출장 월급 세후(추정 범위): {internalFormatWon(netCombinedLow)} ~ {internalFormatWon(netCombinedHigh)}"
                     )
 
         return {"answerDraft": "\n".join(lines), "payrollSlots": slots}

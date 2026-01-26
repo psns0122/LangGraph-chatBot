@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import os
 from typing import Dict, List, Optional, Any
 
@@ -14,7 +15,6 @@ from application.nodes.intent_utils import (
     looks_like_chat,
     looks_like_payroll_intent,
     looks_like_policy_intent,
-    looks_like_site_fee,
     looks_like_trip_detail,
     looks_like_trip_intent,
 )
@@ -108,6 +108,7 @@ class RouteNode:
 
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
+        history = state.get("history") or []
         qLower = normalize_text(q)
         sessionVars = state.get("sessionVars") or {}
         activeMode = str(sessionVars.get("activeMode", "")).strip()
@@ -115,9 +116,22 @@ class RouteNode:
         tripIntent = looks_like_trip_intent(qLower)
         payrollIntent = looks_like_payroll_intent(qLower)
         policyIntent = looks_like_policy_intent(qLower)
-        siteFeeIntent = looks_like_site_fee(qLower)
         tripDetails = looks_like_trip_detail(qLower)
         chatIntent = looks_like_chat(qLower)
+
+        def internalIsNumericSalaryReply(question: str, historyItems: List[Dict[str, str]]) -> bool:
+            if not question or not re.fullmatch(r"\D*(\d[\d,]*)\s*(천만원|만원|원)?\D*", question.strip()):
+                return False
+            for item in reversed(historyItems[-6:]):
+                if str(item.get("role") or "") != "assistant":
+                    continue
+                content = str(item.get("content") or "")
+                if "연봉" in content or "월급" in content or "급여" in content:
+                    return True
+            return False
+
+        if internalIsNumericSalaryReply(q, history):
+            payrollIntent = True
 
         # 1) Sticky: PAYROLL 모드면 급여/출장 의도가 있을 때만 유지
         if activeMode == "PAYROLL":
@@ -125,6 +139,12 @@ class RouteNode:
                 return {"routeType": "RAG_ONLY"}
             if chatIntent and not (payrollIntent or tripIntent or tripDetails):
                 return {"routeType": "CHAT_ONLY"}
+            if tripIntent and not payrollIntent and not tripDetails:
+                return {"routeType": "RAG_ONLY"}
+            if not (payrollIntent or tripIntent or tripDetails):
+                classified = self.internalClassifyFallback(q)
+                if classified:
+                    return {"routeType": classified}
             if payrollIntent or tripIntent or tripDetails:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
                 if not lastRoute.startswith("PAYROLL"):
@@ -133,9 +153,10 @@ class RouteNode:
                 if tripIntent:
                     return {"routeType": lastRoute, "tripIntent": True}
                 return {"routeType": lastRoute}
-
-        if siteFeeIntent and not payrollIntent:
-            return {"routeType": "RAG_ONLY"}
+            lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
+            if not lastRoute.startswith("PAYROLL"):
+                lastRoute = "PAYROLL_ONLY"
+            return {"routeType": lastRoute}
 
         if tripIntent and not payrollIntent:
             return {"routeType": "RAG_ONLY"}
@@ -146,11 +167,13 @@ class RouteNode:
         if payrollIntent or tripIntent or tripDetails:
             return {"routeType": "PAYROLL_ONLY", "tripIntent": tripIntent}
 
+        if lastRouteType == "RAG_ONLY" and not (payrollIntent or tripIntent or tripDetails):
+            if chatIntent:
+                return {"routeType": "CHAT_ONLY"}
+            return {"routeType": "RAG_ONLY"}
+
         if chatIntent:
             return {"routeType": "CHAT_ONLY"}
-
-        if lastRouteType == "RAG_ONLY" and not (payrollIntent or tripIntent or tripDetails):
-            return {"routeType": "RAG_ONLY"}
 
         if not (payrollIntent or policyIntent or tripIntent or tripDetails):
             classified = self.internalClassifyFallback(q)

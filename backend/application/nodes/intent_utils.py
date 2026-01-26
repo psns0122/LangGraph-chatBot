@@ -3,7 +3,7 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-TRIP_KEYWORDS = ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비"]
+TRIP_KEYWORDS = ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
 PAYROLL_KEYWORDS = ["연봉", "월급", "급여", "세전", "세후", "실수령", "공제", "국민연금", "건보", "보험"]
 POLICY_KEYWORDS = ["규정", "정책", "매뉴얼", "복리후생", "취업규칙", "보안", "교육", "법인카드", "경비", "카드"]
 SITE_FEE_KEYWORDS = ["사이트비"]

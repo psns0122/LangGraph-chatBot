@@ -29,5 +29,5 @@ class TripExtractNode:
         if not hasTripIntent:
             return {}
 
-        merged = internalRegexFallback(q, baseSlots, forceTrip=True)
-        return {"payrollSlots": merged, "tripIntent": True}
+        merged = internalRegexFallback(q, baseSlots, forceTrip=True, history=history)
+        return {"payrollSlots": merged, "tripIntent": True, "slotsUpdated": True}

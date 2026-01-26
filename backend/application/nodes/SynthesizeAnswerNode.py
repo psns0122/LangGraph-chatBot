@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Dict, Any, List
 
 from application.graph.GraphState import GraphState
-from application.nodes.intent_utils import looks_like_site_fee, normalize_text
+from application.nodes.intent_utils import normalize_text
 from google import genai
 from google.genai import types
 from google.genai import errors as genaiErrors
@@ -51,7 +51,9 @@ class SynthesizeAnswerNode:
                 return (
                     f"{prefix}\n"
                     f"- 질문: {q}\n"
-                    "- 자료에서 근거를 찾지 못했습니다. (PDF 적재/인덱스/라우팅 확인 필요)"
+                    "- 자료에서 근거를 찾지 못했습니다. 아래로 문의해 주세요.\n"
+                    "- 홈페이지: https://www.brique.co.kr/main\n"
+                    "- 전화: 031-714-2900"
                 )
 
             preview = context[:1200]
@@ -98,10 +100,6 @@ class SynthesizeAnswerNode:
                     return {"answerDraft": internalBuildFallbackDraft("답변 생성에 실패해서 근거만 제공됩니다."), "synthesizeFailed": True}
 
                 # ⚠️ 근거를 여기서 “또” 붙이면 중복되기 쉬움 → LLM이 이미 '근거:'를 쓰게 했으니, 여기서는 추가로 붙이지 않음
-                if looks_like_site_fee(qLower):
-                    followup = "다음달 월급에 사이트비를 포함해서 미리 계산하려면 원래 연봉을 알려주세요."
-                    text = f"{text}\n\n{followup}"
-
                 return {"answerDraft": text, "synthesizeFailed": False}
 
             except genaiErrors.ClientError as e:

@@ -34,6 +34,7 @@ class ChatApplication:
         patchVars: Dict[str, Any] = {}
         routeType = resultState.get("routeType")
         newSlots = resultState.get("payrollSlots")
+        slotsUpdated = bool(resultState.get("slotsUpdated"))
 
         if isinstance(routeType, str) and routeType:
             patchVars["lastRouteType"] = routeType
@@ -42,7 +43,7 @@ class ChatApplication:
             else:
                 patchVars["activeMode"] = ""
 
-        if isinstance(newSlots, dict):
+        if slotsUpdated and isinstance(newSlots, dict):
             patchVars["payrollSlots"] = newSlots
 
         if patchVars:
