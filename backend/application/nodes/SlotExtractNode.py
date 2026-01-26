@@ -86,6 +86,10 @@ def internalInferNumericSalary(q: str, history: list[dict]) -> Optional[tuple[st
     return (context, amount)
 
 
+def internalIsReasonableTripDays(value: int) -> bool:
+    return 1 <= value <= 366
+
+
 def internalRegexFallback(
     q: str,
     baseSlots: Dict[str, Any],
@@ -149,15 +153,21 @@ def internalRegexFallback(
 
         m = re.search(r"(\d+)\s*주", q or "")
         if m:
-            trip["days"] = int(m.group(1)) * 7
+            days = int(m.group(1)) * 7
+            if internalIsReasonableTripDays(days):
+                trip["days"] = days
 
         m = re.search(r"(\d+)\s*일", q or "")
         if m:
-            trip["days"] = int(m.group(1))
+            days = int(m.group(1))
+            if internalIsReasonableTripDays(days):
+                trip["days"] = days
 
         m = re.search(r"(\d+)\s*박", q or "")
         if m:
-            trip["nights"] = int(m.group(1))
+            nights = int(m.group(1))
+            if internalIsReasonableTripDays(nights):
+                trip["nights"] = nights
 
     if trip:
         patch["trip"] = trip

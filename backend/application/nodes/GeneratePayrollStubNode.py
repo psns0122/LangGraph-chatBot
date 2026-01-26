@@ -58,8 +58,6 @@ class GeneratePayrollStubNode:
 
         trip = slots.get("trip") if isinstance(slots.get("trip"), dict) else {}
         tripLocation = (trip or {}).get("location")
-        tripDays = (trip or {}).get("days")
-        tripNights = (trip or {}).get("nights")
         tripDailyRate = slots.get("tripDailyRateWon")
         tripIntent = bool(state.get("tripIntent"))
         qLower = (userQuestion or "").lower()
@@ -116,15 +114,8 @@ class GeneratePayrollStubNode:
             if not tripLocation:
                 lines.append("출장비 계산을 위해 출장 지역을 알려주세요. (예: 구미)")
             else:
-                if isinstance(tripDays, (int, float)):
-                    dayCount = int(tripDays)
-                    dayLabel = f"{dayCount}영업일(30일 기준)"
-                elif isinstance(tripNights, (int, float)):
-                    dayCount = int(tripNights) + 1
-                    dayLabel = f"{dayCount}영업일(30일 기준)"
-                else:
-                    dayCount = defaultBusinessDays
-                    dayLabel = "다음달 전체(기본 22영업일)"
+                dayCount = defaultBusinessDays
+                dayLabel = "22일(30일 기준)"
                 def internalExtractTripRate(text: str) -> Optional[int]:
                     if not text:
                         return None
