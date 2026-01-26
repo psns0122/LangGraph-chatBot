@@ -75,8 +75,20 @@ def internalLooksLikePayroll(qLower: str) -> bool:
     )
 
 
+TRIP_KEYWORDS = ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
+
+
 def internalLooksLikeTrip(qLower: str) -> bool:
-    return any(k in qLower for k in ["출장", "출장비", "일비", "숙박비", "교통비"])
+    return any(k in qLower for k in TRIP_KEYWORDS)
+
+
+def internalHasRecentTripIntent(history: List[Dict[str, str]]) -> bool:
+    recent = history[-8:] if len(history) > 8 else history
+    for item in recent:
+        content = str(item.get("content") or "").lower()
+        if any(k in content for k in TRIP_KEYWORDS):
+            return True
+    return False
 
 
 def internalLooksLikePolicy(qLower: str) -> bool:
@@ -133,15 +145,17 @@ class RouteNode:
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
         qLower = internalNormalizeText(q)
+        history = state.get("history") or []
         sessionVars = state.get("sessionVars") or {}
         activeMode = str(sessionVars.get("activeMode", "")).strip()
-        tripIntent = internalLooksLikeTrip(qLower)
+        recentTripIntent = internalHasRecentTripIntent(history)
+        tripIntent = internalLooksLikeTrip(qLower) or recentTripIntent
         payrollIntent = internalLooksLikePayroll(qLower)
         policyIntent = internalLooksLikePolicy(qLower)
 
         # 1) Sticky: PAYROLL 모드면 명확한 이탈이 아닌 한 유지
         if activeMode == "PAYROLL":
-            if (policyIntent or tripIntent) and not payrollIntent:
+            if policyIntent or (tripIntent and (not payrollIntent or recentTripIntent)):
                 pass
             else:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
