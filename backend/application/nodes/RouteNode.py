@@ -117,8 +117,12 @@ class RouteNode:
         tripDetails = looks_like_trip_detail(qLower)
         chatIntent = looks_like_chat(qLower)
 
-        # 1) Sticky: PAYROLL 모드면 명확한 이탈이 아닌 한 유지
+        # 1) Sticky: PAYROLL 모드면 급여/출장 의도가 있을 때만 유지
         if activeMode == "PAYROLL":
+            if policyIntent:
+                return {"routeType": "RAG_ONLY"}
+            if chatIntent and not (payrollIntent or tripIntent or tripDetails):
+                return {"routeType": "CHAT_ONLY"}
             if payrollIntent or tripIntent or tripDetails:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
                 if not lastRoute.startswith("PAYROLL"):
