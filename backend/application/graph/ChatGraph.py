@@ -16,6 +16,8 @@ from application.nodes.VerifyRagNode import VerifyRagNode
 from application.nodes.SynthesizeAnswerNode import SynthesizeAnswerNode
 from application.nodes.SlotExtractNode import SlotExtractNode
 from application.nodes.GeneratePayrollStubNode import GeneratePayrollStubNode
+from application.nodes.TripExtractNode import TripExtractNode
+from application.nodes.SmallTalkNode import SmallTalkNode
 from application.nodes.FinalizeNode import FinalizeNode
 
 logger = logging.getLogger("ChatGraph")
@@ -85,6 +87,8 @@ class ChatGraph:
         # 계산/출장비
         self.slotExtractNode = SlotExtractNode()
         self.generatePayrollStubNode = GeneratePayrollStubNode()
+        self.tripExtractNode = TripExtractNode()
+        self.smallTalkNode = SmallTalkNode()
 
         # 공통 마무리
         self.finalizeNode = FinalizeNode()
@@ -105,21 +109,26 @@ class ChatGraph:
         builder.add_node("synthesize", internalWrapNode("synthesize", self.synthesizeAnswerNode.run))
 
         builder.add_node("slotExtract", internalWrapNode("slotExtract", self.slotExtractNode.run))
+        builder.add_node("tripExtract", internalWrapNode("tripExtract", self.tripExtractNode.run))
         builder.add_node("payrollCalc", internalWrapNode("payrollCalc", self.generatePayrollStubNode.run))
+        builder.add_node("smallTalk", internalWrapNode("smallTalk", self.smallTalkNode.run))
         builder.add_node("finalize", internalWrapNode("finalize", self.finalizeNode.run))
 
         # ---- Edges ----
         builder.add_edge(START, "prepare")
         builder.add_edge("prepare", "route")
+        builder.add_edge("route", "tripExtract")
 
         # route 결과에 따라 분기
         def pickBranch(state: GraphState) -> str:
             routeType = state.get("routeType", "RAG_ONLY")
+            if str(routeType) == "CHAT_ONLY":
+                return "smallTalk"
             if str(routeType).startswith("PAYROLL"):
                 return "slotExtract"
             return "candidateSelect"
 
-        builder.add_conditional_edges("route", pickBranch)
+        builder.add_conditional_edges("tripExtract", pickBranch)
 
         # RAG 흐름
         builder.add_edge("candidateSelect", "llmSelect")
@@ -137,6 +146,7 @@ class ChatGraph:
 
         builder.add_edge("slotExtract", "payrollCalc")
         builder.add_edge("payrollCalc", "finalize")
+        builder.add_edge("smallTalk", "finalize")
 
         builder.add_edge("synthesize", "finalize")
 

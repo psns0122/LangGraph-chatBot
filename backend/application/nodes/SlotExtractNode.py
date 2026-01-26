@@ -58,6 +58,14 @@ def internalRegexFallback(q: str, baseSlots: Dict[str, Any]) -> Dict[str, Any]:
             m = re.search(r"연봉\s*(\d{3,5})\s*만\s*원", txt)
             if m:
                 patch["annualGrossWon"] = int(m.group(1)) * 10_000
+            else:
+                m = re.search(r"연봉\s*(\d{3,5})", txt)
+                if m:
+                    patch["annualGrossWon"] = int(m.group(1)) * 10_000
+    if "월급" in (q or ""):
+        m = re.search(r"월급\s*(\d+)\s*만\s*원", txt)
+        if m:
+            patch["monthlyGrossWon"] = int(m.group(1)) * 10_000
 
     m = re.search(r"부양가족\s*(\d+)\s*명", q or "")
     if m:
@@ -68,6 +76,31 @@ def internalRegexFallback(q: str, baseSlots: Dict[str, Any]) -> Dict[str, Any]:
         patch["askNet"] = True
     if "세전" in q or "gross" in qLower:
         patch["askGross"] = True
+
+    if "출장" in (q or ""):
+        trip = baseSlots.get("trip") if isinstance(baseSlots.get("trip"), dict) else {}
+        trip = dict(trip or {})
+        if not trip.get("location"):
+            m = re.search(r"([가-힣]{2,})\s*로\s*출장", q or "")
+            if not m:
+                m = re.search(r"([가-힣]{2,})\s*출장", q or "")
+            if m:
+                trip["location"] = m.group(1)
+
+        m = re.search(r"(\d+)\s*주", q or "")
+        if m:
+            trip["days"] = int(m.group(1)) * 7
+
+        m = re.search(r"(\d+)\s*일", q or "")
+        if m:
+            trip["days"] = int(m.group(1))
+
+        m = re.search(r"(\d+)\s*박", q or "")
+        if m:
+            trip["nights"] = int(m.group(1))
+
+        if trip:
+            patch["trip"] = trip
 
     return internalMergeSlots(baseSlots, patch)
 
