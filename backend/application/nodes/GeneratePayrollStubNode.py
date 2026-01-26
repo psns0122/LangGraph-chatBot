@@ -121,7 +121,7 @@ class GeneratePayrollStubNode:
                         return None
                     if location and location not in text:
                         return None
-                    m = re.search(r"(출장\s*수당|사이트비)[^\d]*(\d[\d,]*)\s*원", text)
+                    m = re.search(r"(출장\s*수당|사이트비)[^\d]{0,12}(\d[\d,]*)\s*원", text)
                     if not m:
                         return None
                     return int(m.group(2).replace(",", ""))

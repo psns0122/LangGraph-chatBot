@@ -139,6 +139,8 @@ class RouteNode:
                 return {"routeType": "RAG_ONLY"}
             if chatIntent and not (payrollIntent or tripIntent or tripDetails):
                 return {"routeType": "CHAT_ONLY"}
+            if tripIntent and not payrollIntent and not tripDetails:
+                return {"routeType": "RAG_ONLY"}
             if payrollIntent or tripIntent or tripDetails:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
                 if not lastRoute.startswith("PAYROLL"):
