@@ -40,7 +40,7 @@ def internalMergeSlots(base: Dict[str, Any], patch: Dict[str, Any]) -> Dict[str,
     return out
 
 
-def internalRegexFallback(q: str, baseSlots: Dict[str, Any]) -> Dict[str, Any]:
+def internalRegexFallback(q: str, baseSlots: Dict[str, Any], forceTrip: bool = False) -> Dict[str, Any]:
     patch: Dict[str, Any] = {}
     txt = (q or "").replace(",", "")
 
@@ -77,7 +77,10 @@ def internalRegexFallback(q: str, baseSlots: Dict[str, Any]) -> Dict[str, Any]:
     if "세전" in q or "gross" in qLower:
         patch["askGross"] = True
 
-    if any(k in (q or "") for k in ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]):
+    hasTripKeyword = any(
+        k in (q or "") for k in ["출장", "출장비", "출장 수당", "출장수당", "일비", "여비", "숙박비", "교통비", "사이트비"]
+    )
+    if hasTripKeyword or forceTrip or isinstance(baseSlots.get("trip"), dict):
         trip = baseSlots.get("trip") if isinstance(baseSlots.get("trip"), dict) else {}
         trip = dict(trip or {})
         if not trip.get("location"):
