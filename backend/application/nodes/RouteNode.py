@@ -14,6 +14,7 @@ from application.nodes.intent_utils import (
     looks_like_chat,
     looks_like_payroll_intent,
     looks_like_policy_intent,
+    looks_like_site_fee,
     looks_like_trip_detail,
     looks_like_trip_intent,
 )
@@ -114,6 +115,7 @@ class RouteNode:
         tripIntent = looks_like_trip_intent(qLower)
         payrollIntent = looks_like_payroll_intent(qLower)
         policyIntent = looks_like_policy_intent(qLower)
+        siteFeeIntent = looks_like_site_fee(qLower)
         tripDetails = looks_like_trip_detail(qLower)
         chatIntent = looks_like_chat(qLower)
 
@@ -131,6 +133,12 @@ class RouteNode:
                 if tripIntent:
                     return {"routeType": lastRoute, "tripIntent": True}
                 return {"routeType": lastRoute}
+
+        if siteFeeIntent and not payrollIntent:
+            return {"routeType": "RAG_ONLY"}
+
+        if tripIntent and not payrollIntent:
+            return {"routeType": "RAG_ONLY"}
 
         if policyIntent and not (payrollIntent or tripIntent):
             return {"routeType": "RAG_ONLY"}
