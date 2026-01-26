@@ -51,7 +51,9 @@ class SynthesizeAnswerNode:
                 return (
                     f"{prefix}\n"
                     f"- 질문: {q}\n"
-                    "- 자료에서 근거를 찾지 못했습니다. (PDF 적재/인덱스/라우팅 확인 필요)"
+                    "- 자료에서 근거를 찾지 못했습니다. 아래로 문의해 주세요.\n"
+                    "- 홈페이지: https://www.brique.co.kr/main\n"
+                    "- 전화: 031-714-2900"
                 )
 
             preview = context[:1200]
