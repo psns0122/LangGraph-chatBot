@@ -51,7 +51,7 @@ class GeneratePayrollStubNode:
         if not monthlyGross:
             if trip or hasTripIntent:
                 lines = []
-                lines.append("출장비 계산을 하려면 출장 정보와 일비 기준이 필요합니다.")
+                lines.append("출장비 계산을 하려면 출장 정보가 필요합니다.")
                 if tripLocation:
                     lines.append(f"- 출장 지역: {tripLocation} (확인)")
                 else:
@@ -64,15 +64,13 @@ class GeneratePayrollStubNode:
                 else:
                     lines.append(f"- 출장 기간: (없으면 기본값 {defaultMonthDays}일 기준 영업일로 계산)")
 
-                lines.append("- 일비 기준 금액(예: 7만원)")
                 lines.append("")
-                lines.append("월급(세전/세후) 계산도 가능합니다. 연봉/월급과 공제액 힌트를 알려주시면 더 정확합니다.")
+                lines.append("월급(세전/세후) 계산도 가능합니다. 연봉/월급을 알려주세요.")
                 return {"answerDraft": "\n".join(lines), "payrollSlots": slots}
 
             draft = (
                 "월급(세전/세후)을 계산하려면 기준 금액이 필요합니다.\n"
-                "- 예: '연봉 3550만원', '월급 300만원'\n"
-                "세후 추정을 원하시면 대략 공제액(4대보험+세금) 힌트가 있으면 더 정확합니다."
+                "- 예: '연봉 3550만원', '월급 300만원'"
             )
             return {"answerDraft": draft, "payrollSlots": slots}
 
@@ -80,7 +78,7 @@ class GeneratePayrollStubNode:
 
         if isinstance(deductionHint, (int, float)) and 0 < float(deductionHint) < 2_000_000:
             net = internalRoundWon(monthlyGross - float(deductionHint), 1000)
-            netLine = f"- 월 세후(추정): {internalFormatWon(net)}  (월 공제액 약 {internalFormatWon(int(deductionHint))} 가정)"
+            netLine = f"- 월 세후(추정): {internalFormatWon(net)}"
         else:
             netLow = internalRoundWon(monthlyGross * 0.88, 1000)
             netHigh = internalRoundWon(monthlyGross * 0.92, 1000)
@@ -100,9 +98,6 @@ class GeneratePayrollStubNode:
             lines.append(netLine.replace("월 세후", "월 세후(참고)"))
         else:
             lines.append(netLine)
-
-        if isinstance(dependents, (int, float)) and int(dependents) >= 0:
-            lines.append(f"- 참고: 부양가족 {int(dependents)}명(정확 세후 계산 시 반영 가능)")
 
         if routeType == "PAYROLL_TRIP" or trip or hasTripIntent:
             lines.append("")
@@ -147,6 +142,5 @@ class GeneratePayrollStubNode:
                     lines.append(
                         f"- 계산 방식: {tripLocation} 기준 일비 × {dayCount}영업일(30일 기준)"
                     )
-                    lines.append("- 일비 기준 금액을 알려주시면 바로 계산해 드립니다.")
 
         return {"answerDraft": "\n".join(lines), "payrollSlots": slots}
