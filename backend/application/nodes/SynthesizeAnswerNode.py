@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Dict, Any, List
 
 from application.graph.GraphState import GraphState
+from application.nodes.intent_utils import looks_like_site_fee, normalize_text
 from google import genai
 from google.genai import types
 from google.genai import errors as genaiErrors
@@ -40,6 +41,7 @@ class SynthesizeAnswerNode:
 
     def run(self, state: GraphState) -> Dict:
         q = state.get("userQuestion", "")
+        qLower = normalize_text(q)
         context = (state.get("ragContext") or "").strip()
         sources = state.get("sources") or []
         srcMini = internalFormatSourcesMini(sources, limit=5)
@@ -96,6 +98,10 @@ class SynthesizeAnswerNode:
                     return {"answerDraft": internalBuildFallbackDraft("답변 생성에 실패해서 근거만 제공됩니다."), "synthesizeFailed": True}
 
                 # ⚠️ 근거를 여기서 “또” 붙이면 중복되기 쉬움 → LLM이 이미 '근거:'를 쓰게 했으니, 여기서는 추가로 붙이지 않음
+                if looks_like_site_fee(qLower):
+                    followup = "다음달 월급에 사이트비를 포함해서 미리 계산하려면 원래 연봉을 알려주세요."
+                    text = f"{text}\n\n{followup}"
+
                 return {"answerDraft": text, "synthesizeFailed": False}
 
             except genaiErrors.ClientError as e:
