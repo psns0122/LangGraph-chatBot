@@ -98,10 +98,13 @@ class GeneratePayrollStubNode:
             else:
                 if isinstance(tripDays, (int, float)):
                     dayCount = int(tripDays)
+                    dayLabel = f"{dayCount}영업일(30일 기준)"
                 elif isinstance(tripNights, (int, float)):
                     dayCount = int(tripNights) + 1
+                    dayLabel = f"{dayCount}영업일(30일 기준)"
                 else:
                     dayCount = defaultBusinessDays
+                    dayLabel = "다음달 전체(기본 22영업일)"
                 def internalExtractTripRate(text: str) -> Optional[int]:
                     if not text:
                         return None
@@ -126,7 +129,7 @@ class GeneratePayrollStubNode:
                     if extractedDailyRate and not tripDailyRate:
                         lines.append(f"- 일비 기준: 이전에 안내된 출장 수당 {internalFormatWon(int(tripDailyRateR))}")
                     lines.append(
-                        f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayCount}영업일(30일 기준) = {internalFormatWon(int(tripTotal))}"
+                        f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayLabel} = {internalFormatWon(int(tripTotal))}"
                     )
                     grossCombined = internalRoundWon(monthlyGross + tripTotal, 1000)
                     lines.append(f"- 출장 월급 세전(추정): {internalFormatWon(grossCombined)}")
@@ -136,8 +139,16 @@ class GeneratePayrollStubNode:
                         f"- 출장 월급 세후(추정 범위): {internalFormatWon(netCombinedLow)} ~ {internalFormatWon(netCombinedHigh)}"
                     )
                 else:
+                    tripDailyRateR = 0
+                    tripTotal = 0
+                    lines.append("- 일비 정보가 없어 0원으로 계산했습니다. 필요 시 일비를 알려주세요.")
+                    lines.append(f"- 출장수당(추정): {internalFormatWon(int(tripDailyRateR))} × {dayLabel} = {internalFormatWon(int(tripTotal))}")
+                    grossCombined = internalRoundWon(monthlyGross + tripTotal, 1000)
+                    lines.append(f"- 출장 월급 세전(추정): {internalFormatWon(grossCombined)}")
+                    netCombinedLow = internalRoundWon(grossCombined * 0.88, 1000)
+                    netCombinedHigh = internalRoundWon(grossCombined * 0.92, 1000)
                     lines.append(
-                        f"- 계산 방식: {tripLocation} 기준 일비 × {dayCount}영업일(30일 기준)"
+                        f"- 출장 월급 세후(추정 범위): {internalFormatWon(netCombinedLow)} ~ {internalFormatWon(netCombinedHigh)}"
                     )
 
         return {"answerDraft": "\n".join(lines), "payrollSlots": slots}

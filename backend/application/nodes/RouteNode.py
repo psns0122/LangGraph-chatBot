@@ -14,7 +14,6 @@ from application.nodes.intent_utils import (
     looks_like_chat,
     looks_like_payroll_intent,
     looks_like_policy_intent,
-    looks_like_site_fee,
     looks_like_trip_detail,
     looks_like_trip_intent,
 )
@@ -115,7 +114,6 @@ class RouteNode:
         tripIntent = looks_like_trip_intent(qLower)
         payrollIntent = looks_like_payroll_intent(qLower)
         policyIntent = looks_like_policy_intent(qLower)
-        siteFeeIntent = looks_like_site_fee(qLower)
         tripDetails = looks_like_trip_detail(qLower)
         chatIntent = looks_like_chat(qLower)
 
@@ -123,8 +121,6 @@ class RouteNode:
         if activeMode == "PAYROLL":
             if policyIntent:
                 return {"routeType": "RAG_ONLY"}
-            if chatIntent and not (payrollIntent or tripIntent or tripDetails):
-                return {"routeType": "CHAT_ONLY"}
             if payrollIntent or tripIntent or tripDetails:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
                 if not lastRoute.startswith("PAYROLL"):
@@ -133,9 +129,10 @@ class RouteNode:
                 if tripIntent:
                     return {"routeType": lastRoute, "tripIntent": True}
                 return {"routeType": lastRoute}
-
-        if siteFeeIntent and not payrollIntent:
-            return {"routeType": "RAG_ONLY"}
+            lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
+            if not lastRoute.startswith("PAYROLL"):
+                lastRoute = "PAYROLL_ONLY"
+            return {"routeType": lastRoute}
 
         if tripIntent and not payrollIntent:
             return {"routeType": "RAG_ONLY"}
@@ -146,11 +143,11 @@ class RouteNode:
         if payrollIntent or tripIntent or tripDetails:
             return {"routeType": "PAYROLL_ONLY", "tripIntent": tripIntent}
 
-        if chatIntent:
-            return {"routeType": "CHAT_ONLY"}
-
         if lastRouteType == "RAG_ONLY" and not (payrollIntent or tripIntent or tripDetails):
             return {"routeType": "RAG_ONLY"}
+
+        if chatIntent:
+            return {"routeType": "CHAT_ONLY"}
 
         if not (payrollIntent or policyIntent or tripIntent or tripDetails):
             classified = self.internalClassifyFallback(q)

@@ -41,7 +41,57 @@ def internalMergeSlots(base: Dict[str, Any], patch: Dict[str, Any]) -> Dict[str,
     return out
 
 
-def internalRegexFallback(q: str, baseSlots: Dict[str, Any], forceTrip: bool = False) -> Dict[str, Any]:
+def internalExtractSalaryContext(history: list[dict]) -> Optional[str]:
+    for item in reversed(history or []):
+        if str(item.get("role") or "") != "assistant":
+            continue
+        content = str(item.get("content") or "")
+        if "연봉" in content:
+            return "annual"
+        if "월급" in content:
+            return "monthly"
+    return None
+
+
+def internalParseUnitAmount(raw: str) -> Optional[int]:
+    cleaned = (raw or "").replace(",", "").strip()
+    m = re.fullmatch(r"(\d+)\s*(천만원|만원|원)?", cleaned)
+    if not m:
+        return None
+    value = int(m.group(1))
+    unit = m.group(2)
+    if unit == "천만원":
+        return value * 10_000_000
+    if unit == "만원":
+        return value * 10_000
+    if unit == "원":
+        return value
+    if value >= 1_000_000:
+        return value
+    return value * 10_000
+
+
+def internalInferNumericSalary(q: str, history: list[dict]) -> Optional[tuple[str, int]]:
+    if re.search(r"(연봉|월급|급여)", q or ""):
+        return None
+    m = re.fullmatch(r"\D*(\d[\d,]*)\s*(천만원|만원|원)?\D*", (q or "").strip())
+    if not m:
+        return None
+    context = internalExtractSalaryContext(history)
+    if not context:
+        return None
+    amount = internalParseUnitAmount(f"{m.group(1)}{m.group(2) or ''}")
+    if not amount:
+        return None
+    return (context, amount)
+
+
+def internalRegexFallback(
+    q: str,
+    baseSlots: Dict[str, Any],
+    forceTrip: bool = False,
+    history: Optional[list[dict]] = None,
+) -> Dict[str, Any]:
     patch: Dict[str, Any] = {}
     txt = (q or "").replace(",", "")
 
@@ -109,8 +159,17 @@ def internalRegexFallback(q: str, baseSlots: Dict[str, Any], forceTrip: bool = F
         if m:
             trip["nights"] = int(m.group(1))
 
-        if trip:
-            patch["trip"] = trip
+    if trip:
+        patch["trip"] = trip
+
+    if not any(k in patch for k in ["annualGrossWon", "monthlyGrossWon"]):
+        inferred = internalInferNumericSalary(q, history or [])
+        if inferred:
+            field, amount = inferred
+            if field == "annual":
+                patch["annualGrossWon"] = amount
+            else:
+                patch["monthlyGrossWon"] = amount
 
     return internalMergeSlots(baseSlots, patch)
 
@@ -168,11 +227,13 @@ class SlotExtractNode:
             raw = (resp.text or "").strip()
             jsonText = internalStripJson(raw)
             if not jsonText:
-                return {"payrollSlots": internalRegexFallback(q, baseSlots), "slotExtractFailed": True}
+                merged = internalRegexFallback(q, baseSlots, history=history)
+                return {"payrollSlots": merged, "slotExtractFailed": True, "slotsUpdated": True}
 
             data = json.loads(jsonText)
             if not isinstance(data, dict):
-                return {"payrollSlots": internalRegexFallback(q, baseSlots), "slotExtractFailed": True}
+                merged = internalRegexFallback(q, baseSlots, history=history)
+                return {"payrollSlots": merged, "slotExtractFailed": True, "slotsUpdated": True}
 
             confVal = 0.0
             try:
@@ -182,14 +243,16 @@ class SlotExtractNode:
 
             merged = internalMergeSlots(baseSlots, data)
             if confVal < 0.45:
-                merged = internalRegexFallback(q, merged)
-                return {"payrollSlots": merged, "slotExtractLowConfidence": True}
+                merged = internalRegexFallback(q, merged, history=history)
+                return {"payrollSlots": merged, "slotExtractLowConfidence": True, "slotsUpdated": True}
 
-            return {"payrollSlots": merged, "slotExtractFailed": False}
+            return {"payrollSlots": merged, "slotExtractFailed": False, "slotsUpdated": True}
 
         except genaiErrors.ClientError as e:
             logger.warning(f"[SlotExtractNode] ClientError: {e}")
-            return {"payrollSlots": internalRegexFallback(q, baseSlots), "slotExtractFailed": True}
+            merged = internalRegexFallback(q, baseSlots, history=history)
+            return {"payrollSlots": merged, "slotExtractFailed": True, "slotsUpdated": True}
         except Exception as e:
             logger.exception(f"[SlotExtractNode] unexpected: {e}")
-            return {"payrollSlots": internalRegexFallback(q, baseSlots), "slotExtractFailed": True}
+            merged = internalRegexFallback(q, baseSlots, history=history)
+            return {"payrollSlots": merged, "slotExtractFailed": True, "slotsUpdated": True}

@@ -13,6 +13,7 @@ class GraphState(TypedDict, total=False):
 
     routeType: RouteType
     tripIntent: bool
+    slotsUpdated: bool
 
     # RAG
     ragContext: str
