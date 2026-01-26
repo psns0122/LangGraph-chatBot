@@ -137,6 +137,8 @@ class RouteNode:
         if activeMode == "PAYROLL":
             if policyIntent:
                 return {"routeType": "RAG_ONLY"}
+            if chatIntent and not (payrollIntent or tripIntent or tripDetails):
+                return {"routeType": "CHAT_ONLY"}
             if payrollIntent or tripIntent or tripDetails:
                 lastRoute = str(sessionVars.get("lastRouteType") or "PAYROLL_ONLY")
                 if not lastRoute.startswith("PAYROLL"):

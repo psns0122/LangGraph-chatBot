@@ -148,6 +148,8 @@ def internalRegexFallback(
             m = re.search(r"([가-힣]{2,})\s*로\s*출장", q or "")
             if not m:
                 m = re.search(r"([가-힣]{2,})\s*출장", q or "")
+            if not m:
+                m = re.search(r"([가-힣]{2,})\s*(?:으로|로)\s*(?:가|가게|가면|가요|간다|간다고|갈)\b", q or "")
             if m:
                 trip["location"] = m.group(1)
 

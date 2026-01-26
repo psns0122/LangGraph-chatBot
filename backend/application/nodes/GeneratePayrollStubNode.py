@@ -115,9 +115,11 @@ class GeneratePayrollStubNode:
                 lines.append("출장비 계산을 위해 출장 지역을 알려주세요. (예: 구미)")
             else:
                 dayCount = defaultBusinessDays
-                dayLabel = "22일(30일 기준)"
-                def internalExtractTripRate(text: str) -> Optional[int]:
+                dayLabel = "22일 (30일 기준)"
+                def internalExtractTripRate(text: str, location: Optional[str]) -> Optional[int]:
                     if not text:
+                        return None
+                    if location and location not in text:
                         return None
                     m = re.search(r"(출장\s*수당|사이트비)[^\d]*(\d[\d,]*)\s*원", text)
                     if not m:
@@ -128,7 +130,7 @@ class GeneratePayrollStubNode:
                 if not (isinstance(tripDailyRate, (int, float)) and tripDailyRate > 0):
                     for entry in reversed(history[-8:]):
                         content = str(entry.get("content") or entry.get("answerDraft") or entry.get("answer") or "")
-                        extractedDailyRate = internalExtractTripRate(content)
+                        extractedDailyRate = internalExtractTripRate(content, tripLocation)
                         if extractedDailyRate:
                             break
 
